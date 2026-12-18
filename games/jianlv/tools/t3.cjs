@@ -16,12 +16,13 @@ const W = +(process.argv[6] || 900), H = +(process.argv[7] || 600);
   pg.on('pageerror', e => errs.push('PAGEERR: ' + e.message + '\n' + (e.stack || '').slice(0, 600)));
   pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text().slice(0, 300)); });
   await pg.goto(`http://localhost:${PORT}/?hq`, { waitUntil: 'load' });
+  await pg.waitForFunction(() => window.__jl && !window.__jl.loading, null, { timeout: 120000 }); // 等加载器跑完
   await pg.waitForTimeout(1500);
   await pg.mouse.click(W / 2, H / 2);
   await pg.waitForTimeout(800);
-  await pg.evaluate(([i, miss]) => {
+  await pg.evaluate(async ([i, miss]) => {
     const st = i < 0 ? window.__dbg.TUTORIAL : window.__dbg.STAGES[i];
-    window.__jl.startStage(st);
+    await window.__jl.startStage(st);
     const app = window.__jl;
     window.__bot = { log: [], res: {} };
     let lastBeat = -1;

@@ -4,6 +4,7 @@ import { BRUSH, clamp, rng } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 const V = new THREE.Vector3();
+const KEYNAME = { parry: '右键', dodge: 'Shift', jump: '空格' };
 const CN = '零一二三四五六七八九';
 // 连韵数字写成汉字：12 → 十二，105 → 一百零五
 function cnum(n) {
@@ -39,6 +40,8 @@ export class HUD {
       tut: $('tut'),
       tutT: $('tutT'),
       tutN: $('tutN'),
+      tutH: $('tutH'),
+      tcard: $('tutcard'),
       big: $('big'),
       vig: $('vig'),
       dmg: $('bdmg'),
@@ -74,6 +77,7 @@ export class HUD {
     this.cv.style.display = on ? 'block' : 'none';
     if (!on) {
       this.el.tut.classList.remove('on');
+      this.el.tcard.classList.remove('on');
       this.el.banner.classList.remove('on');
       this.el.vig.style.opacity = 0;
     }
@@ -112,7 +116,7 @@ export class HUD {
     clearTimeout(this.banT);
     this.banT = setTimeout(() => b.classList.remove('on'), 3400);
   }
-  tut(text, prog) {
+  tut(text, prog, tip = '') {
     const t = this.el.tut;
     t.classList.add('on');
     if (this.cache.tt !== text) {
@@ -126,6 +130,24 @@ export class HUD {
       this.el.tutN.textContent = prog;
       this.cache.tn = prog;
     }
+    if (this.cache.th !== tip) {
+      this.el.tutH.textContent = tip ? '提示：' + tip : '';
+      this.cache.th = tip;
+    }
+  }
+  // 新手教学的课程卡：第几式、名称、按键、说明；ms 后自动收起
+  tutCard(s, i, total, ms) {
+    const c = this.el.tcard;
+    const keys = (s.caps || []).map((k) => `<kbd>${k}</kbd>`).join('');
+    c.innerHTML = s.end
+      ? `<div class="tc-k"><span>新手教学</span><small>${total} / ${total}</small></div><h3>修行圆满</h3><p>九式已成。按 <kbd>Enter</kbd> 前往「闯荡江湖」，按 <kbd>Esc</kbd> 打开菜单，也可以留下继续练习。</p>`
+      : `<div class="tc-k"><span>第${s.n}式</span><small>${i + 1} / ${total}</small></div><h3>${s.name}</h3>${keys ? `<div class="tc-c">${keys}</div>` : ''}<p>${s.intro}</p>`;
+    c.classList.toggle('end', !!s.end);
+    c.classList.remove('on');
+    void c.offsetWidth;
+    c.classList.add('on');
+    clearTimeout(this.tcT);
+    this.tcT = setTimeout(() => c.classList.remove('on'), ms);
   }
   hit(head) {
     this.hm = 1;
@@ -558,6 +580,7 @@ export class HUD {
     x.beginPath();
     x.arc(cx, ly, (3.5 + pulse * 3.5) * ui, 0, Math.PI * 2);
     x.fill();
+    if (g.tut && g.tutCoach) this.drawCoach(g, x, cx, ly + 46 * ui, ui, b);
 
     // 判定字：盖印式书法 + 墨团
     x.textAlign = 'center';
@@ -631,6 +654,68 @@ export class HUD {
       }
     }
     this.drawSlash(x, dt);
+  }
+
+  // 新手教学：节拍弦下方的实时按键提示。招式临近时显示该按的键，进入判定窗口时变成「现在」
+  drawCoach(g, x, cx, y, ui, b) {
+    const c = g.tutCoach;
+    let label = '';
+    let color = '#f3e9d2';
+    let k = 0.75;
+    let now = false;
+    if (b < (g.tutCardUntil || 0) - 1.5) return;
+    if (c === 'resp') {
+      let m = null;
+      for (const mv of g.boss.moves) {
+        if (mv.done || mv.cancel) continue;
+        const d = mv.hit - b;
+        if (d > -0.2 && d < 1.8 && (!m || mv.hit < m.hit)) m = mv;
+      }
+      if (m) {
+        const d = m.hit - b;
+        label = KEYNAME[m.resp];
+        color = RESP_COLOR[m.resp];
+        now = Math.abs(d) < 0.17;
+        k = clamp(1 - d / 1.8, 0.2, 1);
+      }
+    } else if (c === 'beat') {
+      if (!g.inReach(3.5)) label = '先走近木人';
+      else {
+        const fr = b - Math.floor(b);
+        label = '左键';
+        color = '#ffd66e';
+        now = fr < 0.13 || fr > 0.9;
+        k = now ? 1 : 0.35 + fr * 0.55;
+      }
+    } else if (c === 'qi') {
+      if (g.p.qi >= 25) {
+        label = 'E';
+        color = '#47c6dc';
+      }
+    } else if (c === 'key') {
+      label = g.tutKey;
+      color = '#ffd66e';
+      k = 0.7 + 0.3 * Math.sin(performance.now() / 160);
+    } else if (c === 'walk' && g.distToBoss() > 4.2) label = 'W 前进';
+    if (!label) return;
+    const text = now ? `现在 · ${label}` : label;
+    const fs = Math.round((15 + 7 * k + (now ? 4 : 0)) * ui);
+    x.font = `700 ${fs}px "Noto Serif SC", serif`;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    const w = x.measureText(text).width + 22 * ui;
+    const h = fs + 14 * ui;
+    x.globalAlpha = 0.55 + 0.45 * k;
+    x.fillStyle = now ? color : 'rgba(12,9,7,0.8)';
+    x.beginPath();
+    x.roundRect(cx - w / 2, y - h / 2, w, h, 5);
+    x.fill();
+    x.strokeStyle = color;
+    x.lineWidth = 2;
+    x.stroke();
+    x.fillStyle = now ? '#120c08' : color;
+    x.fillText(text, cx, y + 1);
+    x.globalAlpha = 1;
   }
 
   drawSlash(x, dt) {

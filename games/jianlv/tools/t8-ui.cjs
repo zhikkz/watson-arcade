@@ -13,12 +13,14 @@ const tag = `${W}x${H}`;
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const pg = await b.newPage({ viewport: { width: W, height: H } });
+  await pg.addInitScript(() => { if (!localStorage.getItem('jianlv.v1')) localStorage.setItem('jianlv.v1', JSON.stringify({ PR: { tutAsked: true } })); }); // 跳过首次「先学基本功？」提示
   const errs = [];
   pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.type() + ': ' + m.text().slice(0, 300)); });
   pg.on('pageerror', (e) => errs.push('PAGEERR: ' + e.message + '\n' + (e.stack || '').slice(0, 600)));
   const shot = async (n) => { await pg.screenshot({ path: `${OUT}${tag}-${n}.png`, timeout: 120000 }).catch((e) => console.log('shot fail', n, e.message.split('\n')[0])); };
   const over = (id) => pg.evaluate((id) => { const s = document.getElementById(id); const p = s.querySelector('.panel') || s; return `${id}: scroll ${s.scrollHeight}/${s.clientHeight}${s.scrollHeight > s.clientHeight + 2 ? ' OVERFLOW' : ''}`; }, id);
   await pg.goto(`http://localhost:${PORT}/?hq`, { waitUntil: 'load' });
+  await pg.waitForFunction(() => window.__jl && !window.__jl.loading, null, { timeout: 120000 }); // 等加载器跑完
   await pg.waitForTimeout(2600);
   if (PARTS.includes('menus')) await shot('01-splash');
   await pg.mouse.click(W / 2, H / 2);
@@ -45,10 +47,9 @@ const tag = `${W}x${H}`;
   const freezeSetup = async (duel) => {
     await pg.evaluate((duel) => {
       const app = window.__jl;
-      if (duel) app.startDuel({ rival: 'xiao', level: 2, arena: 'snow' });
-      else app.startStage(window.__dbg.STAGES[0]);
+      return duel ? app.startDuel({ rival: 'xiao', level: 2, arena: 'snow' }) : app.startStage(window.__dbg.STAGES[0]);
     }, duel);
-    await pg.waitForTimeout(duel ? 14000 : 12000);
+    await pg.waitForTimeout(duel ? 6000 : 4000);
     await pg.evaluate(() => {
       const app = window.__jl;
       app.state = 'frozen';
@@ -101,7 +102,7 @@ const tag = `${W}x${H}`;
       await pg.waitForTimeout(900);
       await shot('22-result');
       console.log(await over('s-result'));
-      await pg.evaluate(() => { const a = window.__jl; a.toTitle(); });
+      await pg.evaluate(() => window.__jl.toTitle());
       await pg.waitForTimeout(1000);
     }
   }

@@ -338,9 +338,67 @@ select{font:inherit;font-size:16px;background:rgba(255,252,242,.6);color:var(--i
 @media(max-width:760px){#s-title{flex-direction:column;justify-content:center;background:rgba(236,229,213,.88)}.tl h1{font-size:110px}#keys{display:none}}
 @media(prefers-reduced-motion:reduce){#big.on,#banner,.card,#combo.pop b,#s-title::after,.scr.on{animation:none;transition:none}}
 
+/* ===== 加载遮罩（首次加载 / 切换场景） ===== */
+#loader{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse 60% 50% at 50% 46%,#2a231b 0%,#15110d 62%,#0b0907 100%);color:var(--paper);opacity:1;transition:opacity .5s}
+#loader.on{display:flex}
+#loader.off{opacity:0;pointer-events:none}
+#loader::before{content:"";position:absolute;inset:0;background:var(--grain);opacity:.5;pointer-events:none}
+.ld-in{position:relative;width:min(440px,78vw);text-align:center}
+.ld-t{margin:0;white-space:nowrap;font:clamp(48px,min(8vw,13vh),92px)/1.1 var(--brush);letter-spacing:.08em;color:#efe6d2;text-shadow:0 0 28px rgba(224,173,69,.18)}
+.ld-s{display:block;margin:4px 0 30px;color:var(--gold);font:15px/1.4 var(--serif);letter-spacing:.5em;padding-left:.5em;opacity:.9}
+.ld-bar{position:relative;height:6px;background:rgba(239,230,210,.12);overflow:hidden;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(239,230,210,.08)}
+.ld-bar i{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#8a2a22,#b8322a 55%,#e0ad45);transition:transform .35s ease-out}
+.ld-bar b{position:absolute;top:0;bottom:0;left:0;width:32%;background:linear-gradient(90deg,transparent,rgba(255,240,200,.35),transparent);animation:ldshine 1.4s linear infinite}
+@keyframes ldshine{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+.ld-msg{display:flex;justify-content:space-between;margin:12px 0 0;font:15px/1.4 var(--serif);color:rgba(239,230,210,.82);letter-spacing:.12em}
+.ld-msg em{font-style:normal;color:var(--gold);font-variant-numeric:tabular-nums}
+.ld-tip{margin:34px 0 0;font:14px/1.7 var(--serif);color:rgba(239,230,210,.6)}
+.ld-err{display:none;margin-top:22px}
+#loader.err .ld-err{display:block}
+#loader.err .ld-bar b{animation:none;display:none}
+.ld-err button{margin-top:12px;padding:8px 22px;border:1px solid var(--gold);background:transparent;color:var(--paper);font:16px var(--serif);cursor:pointer}
+@media(prefers-reduced-motion:reduce){.ld-bar b{animation:none}}
+/* ===== 新手教学 ===== */
+#tut .tw{flex:1;min-width:0}
+#tut .tn{display:block;font:15px/1.3 var(--brush);font-style:normal;color:var(--gold);letter-spacing:.14em;margin-bottom:2px}
+#tutH{display:block;margin-top:5px;color:#ffb39c;font-size:14px;line-height:1.5}
+#tutH:empty{display:none}
+#tutcard{position:absolute;left:50%;top:clamp(100px,18vh,160px);transform:translateX(-50%);width:min(520px,84vw);padding:16px 26px 20px;background:linear-gradient(180deg,rgba(22,17,12,.95),rgba(14,11,8,.92));box-shadow:inset 0 0 0 1px rgba(224,173,69,.38),0 14px 40px rgba(0,0,0,.5);text-align:center;opacity:0;visibility:hidden;pointer-events:none}
+#tutcard.on{visibility:visible;animation:tcin .45s ease-out forwards}
+@keyframes tcin{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+#tutcard .tc-k{display:flex;justify-content:space-between;align-items:baseline;color:var(--gold);font:17px var(--brush);letter-spacing:.24em}
+#tutcard .tc-k small{font:13px var(--serif);letter-spacing:.05em;color:rgba(239,230,210,.6)}
+#tutcard h3{margin:2px 0 12px;font:clamp(40px,5vw,58px)/1.15 var(--brush);color:var(--paper);letter-spacing:.16em}
+#tutcard .tc-c{display:flex;justify-content:center;gap:10px;margin-bottom:12px}
+#tutcard kbd{display:inline-block;min-width:2.4em;padding:4px 11px;border:1px solid rgba(239,230,210,.6);border-bottom-width:3px;border-radius:5px;background:rgba(239,230,210,.1);color:#fff;font:700 17px/1.3 var(--serif)}
+#tutcard p{margin:0;font-size:16px;line-height:1.75;color:rgba(239,230,210,.92)}
+#tutcard p kbd{font-size:14px;padding:0 7px;min-width:0;border-bottom-width:2px}
+#tutcard b.g{color:#f2c14e}#tutcard b.r{color:#ff6a50}#tutcard b.c{color:#5fd6ea}
+#tutcard.end{box-shadow:inset 0 3px 0 var(--zhu),inset 0 0 0 1px rgba(224,173,69,.38),0 14px 40px rgba(0,0,0,.5)}
+#tutcard.end h3{color:var(--gold)}
+#big.tpass{font-size:clamp(110px,15vw,170px);color:var(--zhu);text-shadow:0 0 2px #2a0806,0 0 26px rgba(0,0,0,.6)}
+.menu .rec{display:none;margin-left:10px;padding:1px 6px 2px;vertical-align:.35em;background:var(--zhu);color:#fff;font:13px/1.4 var(--serif);font-style:normal;letter-spacing:.1em}
+body.newbie .menu .rec{display:inline-block}
+#s-first{align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:3vh 4vw;background:radial-gradient(ellipse at 50% 50%,rgba(14,11,9,.8),rgba(6,5,4,.93))}
+#s-first h2{font:clamp(48px,6vw,72px)/1.15 var(--brush);margin:0 0 14px;letter-spacing:.2em;padding-left:.2em}
+#s-first p{max-width:600px;font-size:17px;line-height:1.85;color:rgba(239,230,210,.88);margin:0 0 26px}
+#s-first .fbtns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+#s-first button{padding:11px 28px;font:24px var(--brush);letter-spacing:.14em;border:1px solid var(--gold);background:rgba(12,9,7,.5);color:var(--paper);cursor:pointer;transition:filter .15s,transform .15s}
+#s-first button.pri{background:var(--zhu);border-color:#d94a3c;color:#fff}
+#s-first button:hover,#s-first button:focus-visible{filter:brightness(1.15);transform:translateY(-1px)}
 </style>
 </head>
 <body class="inmenu">
+<div id="loader" class="on" role="progressbar" aria-label="加载中" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="ld-in">
+    <h2 class="ld-t">剑律</h2>
+    <small class="ld-s">琴剑江湖</small>
+    <div class="ld-bar"><i id="ld-fill"></i><b></b></div>
+    <p class="ld-msg"><span id="ld-text">下载剑谱</span><em id="ld-pct">0%</em></p>
+    <p class="ld-tip" id="ld-tip">敌人的每一招都落在拍子上——听音辨招，合拍出剑。</p>
+    <div class="ld-err"><span id="ld-errmsg">加载失败，请检查网络。</span><br><button type="button" onclick="location.reload()">重新加载</button></div>
+  </div>
+</div>
 <div id="app">
   <canvas id="gl"></canvas>
   <div id="paper"></div>
@@ -361,7 +419,8 @@ select{font:inherit;font-size:16px;background:rgba(255,252,242,.6);color:var(--i
     </div>
     <div id="combo"><b id="comboN">0</b><span>连韵</span></div>
     <div id="dscore" class="dh"><div class="dside"><span class="dwho">你</span><span class="dpips" id="dpipP"></span></div><b id="dround">第一局</b><div class="dside"><span class="dpips" id="dpipR"></span><span class="dwho" id="dwhoR"></span></div></div>
-    <div id="tut"><p id="tutT"></p><span id="tutN"></span></div>
+    <div id="tut"><div class="tw"><p id="tutT"></p><small id="tutH"></small></div><span id="tutN"></span></div>
+    <div id="tutcard"></div>
     <div id="keys">左键 斩 · 右键 格 · Shift 闪 · 空格 跃 · E 剑气 · Q 绝技 · F 饮酒 · Tab 锁定 · Esc 暂停</div>
     <div id="lockhint">点击画面　锁定鼠标</div>
   </div>
@@ -386,7 +445,7 @@ select{font:inherit;font-size:16px;background:rgba(255,252,242,.6);color:var(--i
     <nav class="menu">
       <button data-go="stages">闯荡江湖<small>三回论剑，节拍定生死</small></button>
       <button data-go="duel">人机对战<small>与 AI 剑客一对一论剑</small></button>
-      <button data-go="tut">练功房<small>初入江湖，先学这五招</small></button>
+      <button data-go="tut">新手教学<i class="rec">推荐</i><small>练功房 · 九式入门，约三分钟</small></button>
       <button data-go="help">武学要诀<small>操作与玩法</small></button>
       <button data-go="settings">设置<small>音量 · 灵敏度 · 节拍校准</small></button>
     </nav>
@@ -453,6 +512,13 @@ select{font:inherit;font-size:16px;background:rgba(255,252,242,.6);color:var(--i
     </div>
   </section>
 
+  <section class="scr dark" id="s-first">
+    <div class="ornament">初入江湖</div>
+    <h2>先学基本功？</h2>
+    <p>剑律里敌人的每一招都踩在节拍上，要认清音符、踩准拍子。<br>新手教学共九式，约三分钟，学完再去闯荡会轻松很多。</p>
+    <div class="fbtns"><button type="button" class="pri" id="f-tut">新手教学（推荐）</button><button type="button" id="f-skip">直接开打</button></div>
+  </section>
+
   <section class="scr dark" id="s-pause">
     <div class="ornament">且歇一息</div>
     <h2>暂停</h2>
@@ -503,6 +569,66 @@ select{font:inherit;font-size:16px;background:rgba(255,252,242,.6);color:var(--i
   <a id="hall-link" href="../">← 游戏大厅</a>
   <div id="nogl">你的浏览器无法启用 WebGL，游戏无法运行。</div>
 </div>
-<script src="game.js"></script>
+<script>
+// 加载器：带进度地下载 game.js，再交给游戏的 boot() 继续报告「筑基 / 铺陈场景 / 研墨（编译着色器）」进度
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var el = $('loader'), shown = 0;
+  window.__jlLoad = function (p, text, title, sub, tip) {
+    if (title != null) {
+      el.querySelector('.ld-t').textContent = title;
+      el.querySelector('.ld-s').textContent = sub || '';
+    }
+    if (tip != null) $('ld-tip').textContent = tip;
+    if (p === 0) shown = 0;
+    shown = Math.max(shown, Math.min(1, p));
+    el.classList.remove('off', 'err');
+    el.classList.add('on');
+    $('ld-fill').style.transform = 'scaleX(' + shown.toFixed(3) + ')';
+    $('ld-pct').textContent = Math.round(shown * 100) + '%';
+    el.setAttribute('aria-valuenow', Math.round(shown * 100));
+    if (text) $('ld-text').textContent = text;
+  };
+  window.__jlLoadDone = function () {
+    el.classList.add('off');
+    setTimeout(function () { if (el.classList.contains('off')) el.classList.remove('on'); }, 550);
+  };
+  window.__jlLoadFail = function (msg) {
+    if (msg) $('ld-errmsg').textContent = msg;
+    el.classList.add('err');
+  };
+  var SIZE = /*GAME_SIZE*/0;
+  var L = window.__jlLoad;
+  function run(src) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onerror = function () {
+      if (src !== 'game.js') run('game.js');
+      else window.__jlLoadFail('加载失败，请检查网络后重新加载。');
+    };
+    document.body.appendChild(s);
+  }
+  L(0.02, '下载剑谱');
+  if (!(window.fetch && window.ReadableStream && window.Blob && window.URL && URL.createObjectURL)) return run('game.js');
+  fetch('game.js').then(function (res) {
+    if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+    var total = SIZE || +res.headers.get('content-length') || 0;
+    var rd = res.body.getReader(), parts = [], got = 0;
+    function pump() {
+      return rd.read().then(function (x) {
+        if (x.done) return;
+        parts.push(x.value);
+        got += x.value.length;
+        if (total) L(0.02 + 0.56 * Math.min(1, got / total), '下载剑谱');
+        return pump();
+      });
+    }
+    return pump().then(function () {
+      L(0.6, '展卷');
+      run(URL.createObjectURL(new Blob(parts, { type: 'text/javascript' })));
+    });
+  }).catch(function () { run('game.js'); });
+})();
+</script>
 </body>
 </html>

@@ -19,6 +19,7 @@ const VIEWS = (process.env.VIEWS || 'player,back,side,over,edge,sky,fx').split('
   pg.on('pageerror', e => errs.push('PAGEERR: ' + e.message + '\n' + (e.stack || '').slice(0, 800)));
   pg.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall/.test(m.text())) errs.push(m.type() + ': ' + m.text().slice(0, 300)); });
   await pg.goto(`http://localhost:${PORT}/?hq`, { waitUntil: 'load' });
+  await pg.waitForFunction(() => window.__jl && !window.__jl.loading, null, { timeout: 120000 }); // 等加载器跑完
   await pg.waitForTimeout(1500);
   await pg.mouse.click(W / 2, H / 2);
   await pg.waitForTimeout(1200);
@@ -37,7 +38,7 @@ const VIEWS = (process.env.VIEWS || 'player,back,side,over,edge,sky,fx').split('
     });
     console.log('TITLE', JSON.stringify(info));
   } else {
-    const built = await pg.evaluate(([w, q]) => {
+    const built = await pg.evaluate(async ([w, q]) => {
       const app = window.__jl;
       app.S.quality = q;
       let st;
@@ -47,7 +48,7 @@ const VIEWS = (process.env.VIEWS || 'player,back,side,over,edge,sky,fx').split('
       const i = +w;
       st = i < 0 ? window.__dbg.TUTORIAL : window.__dbg.STAGES[i];
       const t = performance.now();
-      app.startStage(st);
+      await app.startStage(st);
       return (performance.now() - t).toFixed(0);
     }, [which, quality]);
     if (built === 'duel') {

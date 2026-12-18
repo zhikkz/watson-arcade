@@ -504,6 +504,19 @@ export class Post {
     }
   }
 
+  // 预先建好离屏目标并返回场景所画的那张：加载阶段预编译着色器时要用与正式渲染相同的渲染目标，
+  // 否则 three.js 会按「画到屏幕」生成另一套着色器变体，正式渲染时还得再编译一次
+  prepare() {
+    if (!this.enabled) return null;
+    this.r.getDrawingBufferSize(_sz);
+    if (_sz.x !== this.w || _sz.y !== this.h || this.q !== this.S.quality) {
+      this.w = _sz.x;
+      this.h = _sz.y;
+      this._build();
+    }
+    return this.rtA;
+  }
+
   render(scene, cam, vmScene = null, vmCam = null, opts = {}) {
     const r = this.r;
     this.st.calls = this.st.tris = 0;

@@ -7,10 +7,12 @@ const OUT = (process.env.SHOTS || '/tmp/jl-shots') + '/'; require('fs').mkdirSyn
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const pg = await b.newPage({ viewport: { width: 1100, height: 680 } });
+  await pg.addInitScript(() => { if (!localStorage.getItem('jianlv.v1')) localStorage.setItem('jianlv.v1', JSON.stringify({ PR: { tutAsked: true } })); }); // 跳过首次「先学基本功？」提示
   const errs = [];
   pg.on('pageerror', e => errs.push('PAGEERR: ' + e.message + '\n' + (e.stack || '').slice(0, 600)));
   pg.on('console', m => { if (m.type() === 'error') errs.push(m.type() + ': ' + m.text().slice(0, 300)); });
   await pg.goto(`http://localhost:${PORT}/?hq`, { waitUntil: 'load' });
+  await pg.waitForFunction(() => window.__jl && !window.__jl.loading, null, { timeout: 120000 }); // 等加载器跑完
   await pg.waitForTimeout(1500);
   await pg.mouse.click(640, 380);
   await pg.waitForTimeout(800);

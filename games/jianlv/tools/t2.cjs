@@ -12,6 +12,7 @@ const stageIdx = +(process.argv[2] || 0);
   pg.on('pageerror', e => errs.push('PAGEERR: ' + e.message));
   pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
   await pg.goto(`http://localhost:${PORT}/?hq`, { waitUntil: 'load' });
+  await pg.waitForFunction(() => window.__jl && !window.__jl.loading, null, { timeout: 120000 }); // 等加载器跑完
   await pg.waitForTimeout(1500);
   await pg.mouse.click(450, 300);
   await pg.waitForTimeout(800);

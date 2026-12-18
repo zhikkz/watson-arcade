@@ -1349,21 +1349,38 @@ export class Game {
     this.tutStep = i;
     const s = TUT_STEPS[i];
     this.tutBase = s.key ? this.stats[s.key] : 0;
+    this.tutMissBase = this.tutMisses();
+    this.tutTip = false;
     this.tutPats = s.pats || [];
+    this.tutCoach = s.coach || null;
+    this.tutKey = s.coachKey || '';
     if (s.setup) s.setup(this);
-    this.boss.nextDec = this.b + 2;
+    // 课程卡：先讲清这一式；卡片收起前木人不出招
+    const beats = s.end ? 0 : 5;
+    this.tutCardUntil = this.b + beats;
+    this.hud.tutCard(s, i, TUT_STEPS.length - 1, s.end ? 9000 : beats * this.c.bd * 1000);
+    this.boss.nextDec = this.b + (s.end ? 2 : beats + 1);
     if (s.end) this.app.markTutorial();
+  }
+  // 失误次数：挨打 + 乱拍出剑
+  tutMisses() {
+    return this.stats.hits + (this.stats.beatTotal - this.stats.onBeat);
   }
   tutUpdate() {
     const s = TUT_STEPS[this.tutStep];
     if (!s) return;
-    if (s.end) return this.hud.tut(s.text, '');
+    if (s.end) return this.hud.tut(s.text, '', '');
     const val = s.key ? this.stats[s.key] - this.tutBase : 0;
-    this.hud.tut(s.text, s.need ? `${Math.min(val, s.need)} / ${s.need}` : '');
+    if (!this.tutTip && s.tip && this.tutMisses() - this.tutMissBase >= 2) this.tutTip = true;
+    this.hud.tut(`<em class="tn">第${s.n}式 · ${s.name}</em>${s.text}`, s.need ? `${Math.min(val, s.need)} / ${s.need}` : '', this.tutTip ? s.tip : '');
     if (s.key ? val >= s.need : s.done(this)) {
       this.e.chime();
+      this.hud.big('过', 'tpass', 900);
       this.tutEnter(this.tutStep + 1);
     }
+  }
+  get tutDone() {
+    return this.tut && !!TUT_STEPS[this.tutStep]?.end;
   }
 
   // ---------- 主循环 ----------

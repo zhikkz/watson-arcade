@@ -160,17 +160,19 @@ export const TUTORIAL = {
   song: { bpm: 88, bpm2: 88, root: 48, mode: [0, 2, 4, 7, 9], lead: 'zheng', seed: 5, prog: [0, 3, 4, 0] },
 };
 
+// 新手教学（练功房）九式。每式开头弹出课程卡（caps 为按键，intro 为说明），
+// coach 决定节拍弦上的实时按键提示，tip 在同一式里连续失误两次后出现
 export const TUT_STEPS = [
-  { text: '用 <b>鼠标</b> 转动视角，<b>WASD</b> 移动。走到木人桩面前。', done: (g) => g.distToBoss() < 4.2 },
-  { text: '跟着鼓点出剑：当下方节拍刻度<b>收拢到中心</b>的一瞬按 <b>左键</b>。合拍命中木人', key: 'onBeat', need: 4 },
-  { text: '<b class="g">金色「格」</b>音符抵达中心时按 <b>右键</b> 弹反。按得越准越好', key: 'parries', need: 4, pats: ['单斩', '双斩'] },
-  { text: '<b class="r">红色「闪」</b>是危招，无法格挡！抵达中心时按 <b>Shift</b> 闪避', key: 'dodges', need: 3, pats: ['突刺'] },
-  { text: '<b class="c">青色「跃」</b>是下段横扫，抵达中心时按 <b>空格</b> 跃起', key: 'jumps', need: 3, pats: ['扫腿'] },
-  { text: '合拍的动作会积蓄<b class="c">内力</b>。按 <b>E</b> 发出剑气（耗 25 内力），准星对准木人', key: 'qiHits', need: 2, setup: (g) => (g.p.qi = 100) },
-  { text: '木人<b class="g">架势条</b>将满。继续弹反或合拍进攻打出<b>破绽</b>，然后贴近按 <b>左键</b> 绝杀', key: 'deathblows', need: 1, pats: ['单斩'], setup: (g) => (g.boss.posture = 78) },
-  { text: '按 <b>F</b> 饮酒疗伤（每战三壶，饮酒时被打中会洒）', key: 'heals', need: 1, setup: (g) => ((g.p.hp = 45), (g.p.gourds = 3)) },
-  { text: '内力满时按 <b>Q</b> 施展绝技「万剑归宗」', key: 'ults', need: 1, setup: (g) => (g.p.qi = 100) },
-  { text: '修行圆满！按 <b>Esc</b> 返回，前往「闯荡江湖」。也可以继续在此练习。', end: true, pats: ['单斩', '双斩', '突刺', '扫腿'] },
+  { n: '一', name: '移步', caps: ['鼠标', 'W A S D'], intro: '移动鼠标转动视角，WASD 走动。', text: '走到木人桩面前，进入一剑之内', done: (g) => g.distToBoss() < 4.2, coach: 'walk' },
+  { n: '二', name: '合拍出剑', caps: ['左键'], intro: '节拍弦上的刻度每拍向中心收拢。刻度落进中心方框的一瞬按左键，就是「合拍」。', text: '合拍按 <b>左键</b>，斩中木人', key: 'onBeat', need: 4, coach: 'beat', tip: '刻度碰到中心方框时再按，太早太晚都不算合拍。也可以跟着鼓点按。' },
+  { n: '三', name: '格挡弹反', caps: ['右键'], intro: '<b class="g">金色「格」</b>是能挡的招。它沿节拍弦走到中心方框时按右键，就能弹开。', text: '<b class="g">金色「格」</b>到中心时按 <b>右键</b>', key: 'parries', need: 4, pats: ['单斩', '双斩'], coach: 'resp', tip: '别急着按：等「格」走进中心方框、屏幕提示「现在」再按右键。' },
+  { n: '四', name: '闪避危招', caps: ['Shift'], intro: '<b class="r">红色「闪」</b>是危招，挡不住！走到中心时按 Shift 闪开。', text: '<b class="r">红色「闪」</b>到中心时按 <b>Shift</b>', key: 'dodges', need: 3, pats: ['突刺'], coach: 'resp', tip: '红色危招不能用右键挡，一定要按 Shift。' },
+  { n: '五', name: '跃起', caps: ['空格'], intro: '<b class="c">青色「跃」</b>是贴地横扫，走到中心时按空格跳起。', text: '<b class="c">青色「跃」</b>到中心时按 <b>空格</b>', key: 'jumps', need: 3, pats: ['扫腿'], coach: 'resp', tip: '青色是下段横扫：看到「跃」走到中心就按空格。' },
+  { n: '六', name: '剑气', caps: ['E'], intro: '合拍的动作会积蓄<b class="c">内力</b>。准星对准木人按 E，射出剑气（耗 25 内力）。', text: '准星对准木人，按 <b>E</b> 发出剑气', key: 'qiHits', need: 2, setup: (g) => (g.p.qi = 100), coach: 'qi', tip: '先把准星（屏幕中心的十字）移到木人身上，再按 E。' },
+  { n: '七', name: '绝杀', caps: ['右键', '左键'], intro: '弹反和合拍进攻会让对手的<b class="g">架势条</b>涨满。架势一满就会露出破绽，贴近按左键绝杀。', text: '继续弹反打满架势，露出破绽后贴近按 <b>左键</b> 绝杀', key: 'deathblows', need: 1, pats: ['单斩'], setup: (g) => (g.boss.posture = 78), coach: 'resp', tip: '木人头顶的架势条满了、准星变红时，靠近按左键。' },
+  { n: '八', name: '饮酒', caps: ['F'], intro: '气血低了按 F 饮酒疗伤。每战只有三壶，饮酒时挨打会洒。', text: '按 <b>F</b> 饮酒疗伤', key: 'heals', need: 1, setup: (g) => ((g.p.hp = 45), (g.p.gourds = 3)), coach: 'key', coachKey: 'F' },
+  { n: '九', name: '绝技', caps: ['Q'], intro: '内力满时按 Q，施展绝技「万剑归宗」，打出大量伤害。', text: '内力已满，按 <b>Q</b> 施展绝技', key: 'ults', need: 1, setup: (g) => (g.p.qi = 100), coach: 'key', coachKey: 'Q' },
+  { end: true, text: '九式已成！可以留下自由练习，或按 <b>Enter</b> 前往「闯荡江湖」。', pats: ['单斩', '双斩', '突刺', '扫腿'] },
 ];
 
 export const TITLE_SONG = { bpm: 76, root: 50, mode: [0, 2, 5, 7, 9], lead: 'qin', seed: 3, prog: [0, 3, 2, 0], calm: true };
