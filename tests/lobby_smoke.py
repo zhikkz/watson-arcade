@@ -123,6 +123,16 @@ class LobbyTests(unittest.TestCase):
         self.page.wait_for_function('window.__cl && __cl.game.runSave')
         self.assertEqual(self.page.evaluate('__cl.game.runSave.run.stage'), 0)
 
+    def test_jianlv_loads_local_fonts_and_returns(self):
+        self.page.goto(self.url)
+        self.page.locator('a[href="./jianlv/"]').click()
+        self.page.wait_for_url(self.url + 'jianlv/')
+        self.assertEqual(self.page.title(), '剑律')
+        self.page.evaluate('document.fonts.load(\'20px "Ma Shan Zheng"\', "剑律")')
+        self.assertTrue(self.page.evaluate('document.fonts.check(\'20px "Ma Shan Zheng"\', "剑律")'))
+        self.page.locator('#hall-link').click()
+        self.page.wait_for_url(self.url)
+
     def test_touch_cards_and_rotated_game_return(self):
         self.context.close()
         self.context = self.browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)

@@ -1,6 +1,6 @@
 # Watson Arcade · 实验室街机厅
 
-集中维护和发布像素网页游戏。仓库：[zhikkz/watson-arcade](https://github.com/zhikkz/watson-arcade)。
+集中维护和发布网页游戏。仓库：[zhikkz/watson-arcade](https://github.com/zhikkz/watson-arcade)。
 
 在线大厅：**https://watsonwowosen.com/**
 
@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 震哥快跑 | [/zhenge-run/](https://watsonwowosen.com/zhenge-run/) | [games/zhenge-run/](games/zhenge-run/) |
 | 坍缩实验室 | [/collapse-lab/](https://watsonwowosen.com/collapse-lab/) | [games/collapse-lab/](games/collapse-lab/) |
+| 剑律 | [/jianlv/](https://watsonwowosen.com/jianlv/) | [games/jianlv/](games/jianlv/) |
 
 ## 仓库结构
 
@@ -19,10 +20,15 @@ watson-arcade/
 │   │   ├── src/
 │   │   ├── tools/
 │   │   └── tests/
-│   └── collapse-lab/
+│   ├── collapse-lab/
+│   │   ├── game.json
+│   │   ├── src/
+│   │   ├── assets-src/
+│   │   └── tools/
+│   └── jianlv/
 │       ├── game.json
 │       ├── src/
-│       ├── assets-src/
+│       ├── fonts/
 │       └── tools/
 ├── site/                     # 大厅模板、共享样式、字体和域名配置
 ├── scripts/build.py          # 自动发现游戏，构建完整网站
@@ -73,6 +79,6 @@ python3 tests/lobby_smoke.py
 
 ## 存档与素材
 
-两款游戏的正式地址保持稳定，使用不同的 localStorage 键，互不覆盖。坍缩实验室会自动迁移旧版存档，并将永久进度与区域存档点一起写入。存档属于当前设备、浏览器和站点来源（协议、域名、端口），同一来源的不同路径共享存档，不跨设备同步。
+各游戏的正式地址保持稳定，使用不同的 localStorage 键，互不覆盖（剑律使用 `jianlv.v1`）。坍缩实验室会自动迁移旧版存档，并将永久进度与区域存档点一起写入。存档属于当前设备、浏览器和站点来源（协议、域名、端口），同一来源的不同路径共享存档，不跨设备同步。
 
-大厅沿用 Fusion Pixel 中文像素字体，完整字体与许可证位于 `site/assets/`。游戏原始素材、图集和生成工具保留在各自的游戏目录中。
+大厅沿用 Fusion Pixel 中文像素字体，完整字体与许可证位于 `site/assets/`。剑律自带书法与宋体字体子集，位于 `games/jianlv/fonts/`。游戏原始素材、图集和生成工具保留在各自的游戏目录中。
