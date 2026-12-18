@@ -48,7 +48,7 @@ h1>span{color:var(--cyan);text-shadow:3px 3px 0 #1a514b}
 .game-card:hover .game-image img{transform:scale(1.025)}
 .cartridge{position:absolute;left:16px;top:16px;padding:7px 9px;background:#090d18ed;border:1px solid #596b81;color:var(--accent);font:10px/1.2 var(--pixel);letter-spacing:.8px;display:flex;align-items:center;gap:7px;z-index:1}
 .cartridge-dot{width:5px;height:5px;background:var(--accent)}
-.new-label{position:absolute;right:16px;top:16px;background:var(--purple);color:#191127;font:12px/1.2 var(--pixel);padding:7px 9px;z-index:1}
+.new-label{position:absolute;right:16px;top:16px;background:var(--accent);color:#0a1520;font:12px/1.2 var(--pixel);padding:7px 9px;z-index:1}
 .image-caption{position:absolute;left:16px;bottom:13px;font:10px/1.5 var(--pixel);letter-spacing:.5px;color:#d5e4f6;background:#0a1022db;padding:4px 7px;z-index:1}
 .image-corner{position:absolute;right:13px;bottom:10px;font:24px/1 var(--pixel);color:var(--accent);z-index:1;text-shadow:2px 2px #090d18}
 .game-info{padding:22px 24px 24px}

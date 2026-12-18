@@ -9,7 +9,6 @@
   "cover": "cover.webp",
   "coverAlt": "坍缩实验室的横版像素场景，张震面对实验楼里的怪物与机关",
   "sceneLabel": "COLLAPSE LAB · NIGHT 01",
-  "badge": "新游戏",
   "install": ["npm", "ci", "--no-audit", "--no-fund"],
   "build": ["node", "tools/build.mjs"],
   "output": "dist",
