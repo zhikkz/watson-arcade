@@ -12,3 +12,5 @@
 调试钩子：页面里 `window.__jl` 是 App 实例，`window.__jl.game` 是当前对局，`window.__dbg = { POSES, STAGES, TUTORIAL }`。
 `__jl.startStage(__dbg.STAGES[i])` 可直接开局。截图用 Read 工具查看。
 - `DIST=dist-x SHOTS=/tmp/x node tools/t8-ui.cjs [宽] [高] [menus,hud,over,duel]` — 界面巡检：标题（含悬停）/ 选关 / 人机对战设置 / 要诀 / 设置，冻结帧摆出局内 HUD（音符、判定、连韵、Boss 条），暂停 / 死亡 / 结算，人机对战 HUD 与胜负结算；打印各菜单页是否溢出
+
+所有脚本都以 `?hq` 打开页面：关闭「软件渲染时自动降画质 / 动态分辨率」，保证截图是全分辨率。

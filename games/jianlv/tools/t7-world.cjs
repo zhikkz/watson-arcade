@@ -18,7 +18,7 @@ const VIEWS = (process.env.VIEWS || 'player,back,side,over,edge,sky,fx').split('
   const errs = [];
   pg.on('pageerror', e => errs.push('PAGEERR: ' + e.message + '\n' + (e.stack || '').slice(0, 800)));
   pg.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall/.test(m.text())) errs.push(m.type() + ': ' + m.text().slice(0, 300)); });
-  await pg.goto(`http://localhost:${PORT}/`, { waitUntil: 'load' });
+  await pg.goto(`http://localhost:${PORT}/?hq`, { waitUntil: 'load' });
   await pg.waitForTimeout(1500);
   await pg.mouse.click(W / 2, H / 2);
   await pg.waitForTimeout(1200);

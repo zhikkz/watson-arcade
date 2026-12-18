@@ -10,7 +10,7 @@ const OUT = (process.env.SHOTS || '/tmp/jl-shots') + '/'; require('fs').mkdirSyn
   const errs = [];
   pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
   pg.on('pageerror', e => errs.push('PAGEERR: ' + e.message + '\n' + e.stack));
-  await pg.goto(`http://localhost:${PORT}/`, { waitUntil: 'load' });
+  await pg.goto(`http://localhost:${PORT}/?hq`, { waitUntil: 'load' });
   await pg.waitForTimeout(3000);
   await pg.screenshot({ path: OUT + '01-splash.png' });
   await pg.mouse.click(640, 360);

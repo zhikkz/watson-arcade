@@ -70,7 +70,7 @@ def main():
         options.name_IDs = ['*']
         options.name_languages = ['*']
         options.notdef_outline = True
-        font = TTFont(font_path)
+        font = TTFont(font_path, recalcTimestamp=False)  # 保留源字体时间戳，重复生成结果不变
         subsetter = subset.Subsetter(options)
         subsetter.populate(text=text)
         subsetter.subset(font)

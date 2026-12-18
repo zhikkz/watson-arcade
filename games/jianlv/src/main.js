@@ -90,7 +90,27 @@ class App {
     const canvas = $('gl');
     // 抗锯齿由后期的多重采样离屏负责，画布本身不再开 MSAA（省一次全屏解析）
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, S.quality === 'high' ? 1.5 : 1));
+    // 没有显卡加速（软件渲染）时：首次进入默认低画质，并以较低分辨率起步
+    let gpu = '';
+    try {
+      const gl = this.renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    } catch (e) {}
+    // ?hq：测试截图用，关闭软件渲染降级与动态分辨率
+    this.hq = /[?&]hq\b/.test(location.search);
+    this.softGL = !this.hq && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu);
+    let fresh = true;
+    try {
+      fresh = !localStorage.getItem(KEY);
+    } catch (e) {}
+    if (this.softGL && fresh) S.quality = 'low';
+    // 动态分辨率：帧时间持续过长时逐级降低渲染分辨率，宽裕时再升回去
+    this.scale = this.softGL ? 0.5 : 1;
+    this.minScale = this.softGL ? 0.3 : 0.5;
+    this.ft = 16.7;
+    this.ftT = 0;
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(innerWidth, innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -128,6 +148,28 @@ class App {
     this.renderer.setSize(innerWidth, innerHeight);
     this.title?.resize();
     this.game?.resize();
+  }
+
+  pixelRatio() {
+    return Math.min(devicePixelRatio || 1, S.quality === 'high' ? 1.5 : 1) * this.scale;
+  }
+
+  // 每帧记录真实帧间隔；持续低于约 30fps 时降分辨率，高于约 50fps 时回升（两档之间不动，避免来回跳）
+  governRes(ms) {
+    if (this.hq || !(ms > 0 && ms < 1000) || document.hidden) return;
+    // 单帧卡顿（加载、编译着色器）截到 200ms 计入，避免一次卡顿就降分辨率
+    this.ft += (Math.min(ms, 200) - this.ft) * 0.08;
+    this.ftT += ms;
+    if (this.ftT < 1500) return;
+    let next = this.scale;
+    if (this.ft > 34) next = Math.max(this.minScale, this.scale * 0.8);
+    else if (this.ft < 20) next = Math.min(1, this.scale * 1.12);
+    if (Math.abs(next - this.scale) > 0.01) {
+      this.scale = next;
+      this.renderer.setPixelRatio(this.pixelRatio());
+      this.ftT = 0;
+      this.ft = 25;
+    } else this.ftT = 1000;
   }
 
   show(id) {
@@ -475,7 +517,7 @@ class App {
     });
     $('o-quality').addEventListener('change', (e) => {
       S.quality = e.target.value;
-      this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, S.quality === 'high' ? 1.5 : 1));
+      this.renderer.setPixelRatio(this.pixelRatio());
       this.resize();
       save();
     });
@@ -604,6 +646,7 @@ class App {
   // ---------- 主循环 ----------
   loop(t) {
     requestAnimationFrame((tt) => this.loop(tt));
+    this.governRes(t - this.last);
     const dt = Math.min(0.05, (t - this.last) / 1000);
     this.last = t;
     const r = this.renderer;

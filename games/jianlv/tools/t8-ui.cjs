@@ -18,7 +18,7 @@ const tag = `${W}x${H}`;
   pg.on('pageerror', (e) => errs.push('PAGEERR: ' + e.message + '\n' + (e.stack || '').slice(0, 600)));
   const shot = async (n) => { await pg.screenshot({ path: `${OUT}${tag}-${n}.png`, timeout: 120000 }).catch((e) => console.log('shot fail', n, e.message.split('\n')[0])); };
   const over = (id) => pg.evaluate((id) => { const s = document.getElementById(id); const p = s.querySelector('.panel') || s; return `${id}: scroll ${s.scrollHeight}/${s.clientHeight}${s.scrollHeight > s.clientHeight + 2 ? ' OVERFLOW' : ''}`; }, id);
-  await pg.goto(`http://localhost:${PORT}/`, { waitUntil: 'load' });
+  await pg.goto(`http://localhost:${PORT}/?hq`, { waitUntil: 'load' });
   await pg.waitForTimeout(2600);
   if (PARTS.includes('menus')) await shot('01-splash');
   await pg.mouse.click(W / 2, H / 2);
