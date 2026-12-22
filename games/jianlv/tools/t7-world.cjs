@@ -54,7 +54,7 @@ const VIEWS = (process.env.VIEWS || 'player,back,side,over,edge,sky,fx').split('
     if (built === 'duel') {
       // 人机对战：经由菜单的 duel 配置开局
       // 人机对战：经由菜单开局（场地按钮 data-a，开始按钮 #d-go）
-      await pg.click('[data-go="duel"]');
+      await pg.evaluate(() => window.__jl.goDuel());
       await pg.waitForTimeout(600);
       await pg.click(`#d-arenas [data-a="${which.split(':')[1]}"]`);
       await pg.waitForTimeout(300);

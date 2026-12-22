@@ -2363,6 +2363,7 @@ function lights(scene, C, hi) {
     key.shadow.normalBias = 0.03;
   }
   scene.add(key, key.target);
+  scene.userData.key = key;
   if (C.rim) {
     const rim = new THREE.DirectionalLight(C.rim[0], C.rim[1]);
     rim.position.set(...C.rim[2]);
@@ -2440,6 +2441,37 @@ const ENVS = {
     ],
     mist: [{ col: 0xe8e2d3, r: 160, h: 24, y0: -4, op: 0.7, order: -9.15 }],
     ring: [0x22201c, 0.62],
+  },
+  // 雨夜听剑庐：与练功房同一座院子，夜色、冷雨、灯火（主线序章 / 终章）
+  courtn: {
+    id: 'courtn',
+    rain: 1,
+    sky: { top: 0x080b14, mid: 0x18202e, hor: 0x364454, bot: 0x1a2230, sunDir: [-0.4, 0.42, -1], sunCol: 0xcfe0f0, halo: 0x7f9cc0, sunSize: 0.03, haloAmt: 0.5, cloudA: 0x222c3c, cloudB: 0x0c1018, cloudOp: 0.9, cl: { seed: 12, fy: 5, lo: 0.05, hi: 0.85, thr: 0.44, soft: 0.25 } },
+    fog: [0x26303e, 14, 80],
+    hemi: [0x90a8c8, 0x2a2c34, 1.35],
+    key: [0xc4d8f4, 1.7, [-8, 14, -6]],
+    rim: [0xffb070, 0.6, [6, 5, -12]],
+    mts: [
+      { ink: 0x2a3648, mist: 0x26303e, r: 240, h: 110, y0: -12, seed: 61, peaks: 9, op: 0.9, stroke: 0.25, order: -9.3 },
+      { ink: 0x18202c, mist: 0x263040, r: 180, h: 70, y0: -8, seed: 62, peaks: 12, op: 0.95, stroke: 0.45, order: -9.2 },
+    ],
+    mist: [{ col: 0x2e3a4a, r: 160, h: 24, y0: -4, op: 0.7, order: -9.15 }],
+    ring: [0x0e1014, 0.7],
+  },
+  // 上元灯会：同一座院子，晴夜、灯火满城
+  courtf: {
+    id: 'courtf',
+    sky: { top: 0x0b0d20, mid: 0x1e1c3a, hor: 0x5a3c4a, bot: 0x201828, sunDir: [0.3, 0.6, -1], sunCol: 0xfff4d8, halo: 0xffdca0, sunSize: 0.075, haloAmt: 0.9, moonTex: 1.1, stars: 1.3, cloudA: 0x2a2440, cloudB: 0x141024, cloudOp: 0.5, cl: { seed: 15, fy: 6, lo: 0.05, hi: 0.6, thr: 0.56, soft: 0.2 } },
+    fog: [0x2c2238, 22, 120],
+    hemi: [0xc8a8b8, 0x40303a, 1.45],
+    key: [0xffd8a8, 1.7, [6, 14, 4]],
+    rim: [0xff9a50, 0.7, [-6, 6, -12]],
+    mts: [
+      { ink: 0x342a48, mist: 0x3a2c42, r: 240, h: 110, y0: -12, seed: 61, peaks: 9, op: 0.9, stroke: 0.25, order: -9.3 },
+      { ink: 0x201830, mist: 0x33263c, r: 180, h: 70, y0: -8, seed: 62, peaks: 12, op: 0.95, stroke: 0.45, order: -9.2 },
+    ],
+    mist: [{ col: 0x43324a, r: 160, h: 24, y0: -4, op: 0.6, order: -9.15 }],
+    ring: [0xd8a860, 0.5],
   },
 };
 
@@ -3498,7 +3530,19 @@ function buildCourt(ctx) {
     far.add(wallM, body, mtx(x, 0, z, ry));
   }
   far.build(scene, {});
-  scene.add(fallSystem(hi ? 70 : 30, { kind: 1, cols: [0xd04a56, 0xf0a0a8], box: 40, H: 12, fall: 0.6, size: 0.13, wind: [0.3, 0.1] }, U));
+  if (C.rain) {
+    // 雨夜：雨丝 + 石板上的涟漪 + 檐下灯火
+    scene.add(rainSystem(hi ? 1300 : 420, { col: 0xb8c8dc, op: 0.42 }, U));
+    scene.add(rippleSystem(hi ? 220 : 70, { col: 0xc8d8ea, op: 0.42 }, U));
+  }
+  if (C.rain || C.id === 'courtf')
+    for (const [x, y, z, s, o] of [[-7.2, 4.4, -19, 3.4, 0.5], [-3.6, 4.4, -19, 3.4, 0.5], [0, 4.6, -19, 3.8, 0.45], [3.6, 4.4, -19, 3.4, 0.5], [7.2, 4.4, -19, 3.4, 0.5], [-2.9, 3.2, 17.9, 2.4, 0.5], [2.9, 3.2, 17.9, 2.4, 0.5]]) {
+      const gl = glowSprite(0xffa850, s, o);
+      gl.position.set(x, y, z);
+      scene.add(gl);
+      W.flicker.push(gl);
+    }
+  if (!C.rain) scene.add(fallSystem(hi ? 70 : 30, { kind: 1, cols: [0xd04a56, 0xf0a0a8], box: 40, H: 12, fall: 0.6, size: 0.13, wind: [0.3, 0.1] }, U));
 }
 
 // =====================================================================
@@ -3536,6 +3580,8 @@ export function buildWorld(scene, env, quality = 'high', opts = {}) {
     follow.push(m);
   }
   W.light = lights(scene, C, hi);
+  W.key = scene.userData.key;
+  W.keyOff = W.key.position.clone();
   const ring = inkRing(W.arenaR, C.ring[0], C.ring[1], U);
   scene.add(ring);
   W.beatMats.push(...ring.userData.mats.map((m) => [m, m.opacity]));

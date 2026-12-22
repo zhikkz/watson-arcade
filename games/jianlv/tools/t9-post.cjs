@@ -44,7 +44,7 @@ const WAIT = +(process.env.WAIT || 4) * 1000;
     console.log('OFF', JSON.stringify(await fps(2500)));
   } else {
     if (which.startsWith('duel:')) {
-      await pg.click('[data-go="duel"]');
+      await pg.evaluate(() => window.__jl.goDuel());
       await pg.waitForTimeout(600);
       await pg.click(`#d-arenas [data-a="${which.split(':')[1]}"]`);
       await pg.waitForTimeout(300);

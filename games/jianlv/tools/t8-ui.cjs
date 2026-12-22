@@ -1,4 +1,4 @@
-// 界面 / HUD 截图巡检（ui 代理用）：菜单各页、局内 HUD（冻结帧、可控状态）、暂停 / 死亡 / 结算、人机对战设置 / HUD / 结算。
+// 界面 / HUD 截图巡检（ui 代理用）：菜单各页、局内 HUD（冻结帧、可控状态）、暂停、人机对战 HUD / 结算（关卡结算见 t1 / t4）。
 // 用法: DIST=dist-ui SHOTS=/tmp/ui node tools/t8-ui.cjs [宽] [高] [部分 menus,hud,over,duel]
 // 每个菜单页会打印内容是否溢出（需要滚动）。
 const { chromium } = require('playwright');
@@ -27,20 +27,19 @@ const tag = `${W}x${H}`;
   await pg.waitForTimeout(1800);
   if (PARTS.includes('menus')) {
     await shot('02-title');
-    await pg.hover('[data-go=duel]');
-    await pg.waitForTimeout(450);
-    await shot('02b-title-hover');
-    for (const [go, id] of [['stages', 's-stages'], ['duel', 's-duel'], ['help', 's-help'], ['settings', 's-settings']]) {
-      await pg.click(`#s-title [data-go=${go}]`);
+    // 客栈四页
+    await pg.evaluate(() => { window.__dbg.PR.camp = window.__dbg.fixCamp({ gold: 1180, owned: ['jian', 'feidao', 'nu'], done: Object.fromEntries(['0', '1-1', '1-2', '1-3', '2-1'].map((k) => [k, { seals: [true, true, false], n: 1, best: 90 }])), choice: { lin: 'spare' }, met: { dao: 1, gong: 1, yuan: 1 } }); });
+    for (const t of ['map', 'shop', 'train', 'book']) {
+      await pg.evaluate((t) => window.__jl.toHub(t), t);
+      await pg.waitForTimeout(1600);
+      await shot('03-hub-' + t);
+      console.log(t, await over('s-hub'));
+    }
+    for (const id of ['duel', 'help', 'settings']) {
+      await pg.evaluate((id) => (id === 'duel' ? window.__jl.goDuel() : window.__jl.show(id)), id);
       await pg.waitForTimeout(500);
-      if (go === 'stages') await pg.hover('#cards .card[data-i="1"]').catch(() => {});
-      if (go === 'duel') await pg.hover('#d-rivals [data-r="xiao"]').catch(() => {});
-      await pg.waitForTimeout(250);
-      await shot('03-' + go);
-      console.log(await over(id));
-      if (go === 'settings') await pg.click('#setBack');
-      else await pg.click(`#${id} [data-go=title]`);
-      await pg.waitForTimeout(300);
+      await shot('04-' + id);
+      console.log(await over('s-' + id));
     }
   }
   // 局内 HUD：冻结主循环后手动摆状态
@@ -94,14 +93,6 @@ const tag = `${W}x${H}`;
       await pg.evaluate(() => { const a = window.__jl; a.pause(); });
       await pg.waitForTimeout(700);
       await shot('20-pause');
-      await pg.evaluate(() => { const a = window.__jl; a.state = 'frozen'; a.onDeath(a.game); });
-      await pg.waitForTimeout(900);
-      await shot('21-death');
-      console.log(await over('s-death'));
-      await pg.evaluate(() => { const a = window.__jl, g = a.game; Object.assign(g.stats, { onBeat: 40, beatTotal: 46, perfect: 20, parries: 28, maxCombo: 31, deathblows: 2, hits: 3, time: 143 }); a.onWin(g); });
-      await pg.waitForTimeout(900);
-      await shot('22-result');
-      console.log(await over('s-result'));
       await pg.evaluate(() => window.__jl.toTitle());
       await pg.waitForTimeout(1000);
     }

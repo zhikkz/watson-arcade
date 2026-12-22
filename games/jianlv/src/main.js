@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { AudioEngine, Conductor, makeSong } from './audio.js';
-import { STAGES, TUTORIAL, TITLE_SONG, DIFFS, DEATH_LINES } from './data.js';
+import { STAGES, TUTORIAL, TITLE_SONG, DEATH_LINES } from './data.js';
 import { HUD } from './hud.js';
 import { Game } from './game.js';
 import { DuelGame, makeDuelStage, renderDuelSetup, showDuelResult } from './duel.js';
@@ -8,6 +8,10 @@ import { buildWorld, disposeScene, makeEnvMap } from './world.js';
 import { buildHumanoid, POSES, applyPose, Ribbon } from './models.js';
 import { clamp } from './util.js';
 import { Post } from './post.js';
+import { LevelGame } from './level.js';
+import { levelById, newCamp, fixCamp, nextId, unlocked } from './campaign.js';
+import { Hub } from './hub.js';
+import { WEAPONS } from './arsenal.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'jianlv.v1';
@@ -25,6 +29,7 @@ function loadSaved(data) {
   } catch (e) {}
   if (data && data.S) Object.assign(S, data.S);
   if (data && data.PR) PR = Object.assign(PR, data.PR);
+  if (PR.camp) PR.camp = fixCamp(PR.camp);
 }
 function save() {
   try {
@@ -48,12 +53,15 @@ const nextFrame = () =>
 const loadUI = (...a) => window.__jlLoad?.(...a);
 const loadDone = () => window.__jlLoadDone?.();
 const LOAD_TIPS = [
-  '敌人的每一招都落在拍子上——听音辨招，合拍出剑。',
-  '金色「格」按右键弹反，红色「闪」按 Shift，青色「跃」按空格。',
-  '合拍出剑省体力；乱拍出剑只会被格开。',
-  '对手架势满了会露出破绽：贴近左键，或用剑气远程绝杀。',
-  '每场三壶酒，按 F 饮下回血；饮酒时挨打会洒。',
-  '内力满时按 Q，施展绝技「万剑归宗」。',
+  '墨傀的命门是脸上的面具——碎面一击，抵得上三下打身子。',
+  '准星外的金弧合上那一瞬出手，就是合拍：伤害更高，内力涨得更快。',
+  '飞箭到身前按右键：弹得准，箭会沿着准星飞回去。',
+  '头目身上亮起的金色穴位只有几拍，点中它最能打崩架势。',
+  '护体罡气亮着时别打本人，先射落绕身的音珠。',
+  '连弩按住会越射越散，点射才准；火铳慢，但一发入魂。',
+  '倒下也能带回一半的钱。回客栈找阿笙淬炼、修行再来。',
+  '盾傀正面打不穿：射脸、弹刀，或用重兵器劈开。',
+  '人堆里要是有个背火雷的，先打它。',
 ];
 const W2 = new THREE.Vector3();
 
@@ -162,6 +170,7 @@ class App {
     this.bindUI();
     this.bindInput();
     this.applySettingsUI();
+    this.hub = new Hub(this, { S, get PR() { return PR; }, save });
     this.last = performance.now();
     addEventListener('resize', () => this.resize());
     requestAnimationFrame((t) => this.loop(t));
@@ -240,18 +249,118 @@ class App {
     if (id && id !== this.screen) this.prevScreen = this.screen;
     this.screen = id;
     document.body.classList.toggle('inmenu', !!id);
+    document.body.dataset.scr = id || '';
   }
 
   // ---------- 流程 ----------
   async enter() {
     if (this.loading || this.state !== 'splash') return;
     this.state = 'title';
+    this.titleMenu();
     this.show('title');
     try {
       await this.audio.init();
     } catch (e) {}
     this.audio.setVol(S.music, S.sfx);
     if (this.state === 'title') this.playTitleMusic();
+  }
+  // ---------- 主线 ----------
+  titleMenu() {
+    const c = PR.camp;
+    $('t-go').firstChild.textContent = c ? '继续江湖' : '新的江湖';
+    const n = c && nextId(c);
+    $('t-go2').textContent = c ? (n ? `${levelById(n).chapter} · ${levelById(n).title}　｜　${c.gold} 金` : `曲终 · 余韵未尽　｜　${c.gold} 金`) : '听剑庐，雨夜，最后一课';
+    $('t-new').style.display = c ? '' : 'none';
+    $('t-new').firstChild.textContent = '从头再来';
+    this.askNew = false;
+  }
+  saveCamp() {
+    save();
+  }
+  newGame() {
+    PR.camp = newCamp();
+    save();
+    return this.startLevel('0');
+  }
+  goOn() {
+    if (!PR.camp) return this.newGame();
+    if (!PR.camp.done['0']) return this.startLevel('0');
+    return this.toHub();
+  }
+  // 出发：先放启程前的对话（只放一次），再进关
+  startLevel(id) {
+    const cp = PR.camp;
+    const l = levelById(id);
+    if (!l || !unlocked(cp, id) || this.loading) return;
+    const go = () => this.startStage({ ...l, level: true });
+    if (l.pre && !cp.seen['pre' + id]) {
+      cp.seen['pre' + id] = 1;
+      return new Promise((r) => this.hub.talk(l.pre, () => r(go())));
+    }
+    return go();
+  }
+  openTalk(lines, cb) {
+    this.hub.talk(lines, cb);
+  }
+  async toHub(tab) {
+    if (this.loading) return;
+    if (this.state !== 'title' || !this.title) await this.toTitle('hub');
+    this.state = 'title';
+    this.hub.open(tab || 'map');
+    this.show('hub');
+  }
+  startRoom() {
+    return this.startStage(TUTORIAL);
+  }
+  goDuel() {
+    this.audio.ui();
+    this.renderDuel();
+    this.show('duel');
+  }
+  // 关卡结束：入账、记印、开下一程
+  onLevelEnd(g, win) {
+    this.cond.stop();
+    const l = g.lv;
+    const cp = PR.camp;
+    const st = g.stats;
+    if (!st.time) st.time = (performance.now() - st.t0) / 1000;
+    const replay = !!cp.done[l.id];
+    const endless = l.id === 'inf';
+    const rows = [];
+    let total = 0;
+    const add = (n, v) => {
+      v = Math.round(v);
+      if (!v) return;
+      rows.push([n, v]);
+      total += v;
+    };
+    const old = (cp.done[l.id] || {}).seals || [];
+    const got = win || endless ? l.seals.map(([, f]) => !!f(st)) : [false, false, false];
+    const fresh = got.map((v, i) => v && !old[i]);
+    if (win || endless) add('局内所得', g.gold);
+    else add('局内所得（折半）', g.gold / 2);
+    if (win && l.reward) add(replay ? '赏金（重玩）' : '赏金', l.reward * (replay ? 0.35 : 1));
+    if (win || endless) add('新得印记', fresh.filter(Boolean).length * 40);
+    let grade = '';
+    let next = null;
+    if (win) {
+      const n = got.filter(Boolean).length;
+      grade = ['过关', '少侠', '大侠', '绝世'][n];
+      cp.done[l.id] = { seals: got.map((v, i) => v || !!old[i]), n: ((cp.done[l.id] || {}).n || 0) + 1, best: Math.min(st.time, (cp.done[l.id] || {}).best || 1e9) };
+      for (const k in g.picked || {}) cp.choice[k] ||= g.picked[k];
+      if (l.id === '4-2') cp.end = g.save.end || cp.end;
+      if (!replay && !l.side) next = nextId(cp);
+    } else if (endless) {
+      cp.endless = Math.max(cp.endless || 0, st.waves || 0);
+      if (got.some(Boolean)) cp.done.inf = { seals: got.map((v, i) => v || !!old[i]), n: 1 };
+    }
+    cp.gold += total;
+    save();
+    const line = win ? WIN_LINES[l.id] || '过关。' : g.failText ? `${g.failText}。换件兵器，或去修行两重，再来。` : endless ? `撑过 ${st.waves || 0} 波。` : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
+    this.hub.result(g, win, { grade, seals: got, fresh, rows, total, line, next });
+    this.state = 'over';
+    this.show('lres');
+    this.unlock();
   }
   playTitleMusic() {
     if (!this.audio.ctx) return;
@@ -266,7 +375,7 @@ class App {
     this.audio.init();
     this.audio.ctx?.resume();
     this.lock(); // 还在点击手势内，先请求锁定鼠标
-    const sub = stage.duel ? '人机对战' : stage.tutorial ? '新手教学' : stage.chapter ? `${stage.chapter} · ${stage.boss.title} ${stage.boss.name}` : '';
+    const sub = stage.duel ? '人机对战' : stage.tutorial ? '木人桩 · 九式' : `${stage.chapter} · ${stage.kind}`;
     loadUI(0, '铺陈场景', stage.title, sub, LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)]);
     loadUI(0.08, '铺陈场景');
     this.state = 'loading';
@@ -283,7 +392,8 @@ class App {
       this.cur = stage;
       this.keys = {};
       this.parryHeld = false;
-      this.game = stage.duel ? new DuelGame(this, stage) : new Game(this, stage, S.diff);
+      this.game = stage.duel ? new DuelGame(this, stage) : stage.level ? new LevelGame(this, stage, S.diff, PR.camp) : new Game(this, stage, S.diff);
+      if (stage.level) this.game.replay = !!PR.camp.done[stage.id];
       this.game.resize();
       loadUI(0.55, '研墨调色');
       await nextFrame();
@@ -301,9 +411,10 @@ class App {
     loadDone();
     if (!this.locked) this.lock();
   }
-  async toTitle() {
+  async toTitle(to = 'title') {
     if (this.loading) return;
     this.cond.stop();
+    if (this.hub.talking) this.hub.tk = null, ($('tk').className = '');
     if (this.game) {
       this.game.dispose();
       this.game = null;
@@ -313,7 +424,7 @@ class App {
       this.loading = true;
       this.state = 'loading';
       this.unlock();
-      loadUI(0, '归山', '剑律', '琴剑江湖', LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)]);
+      loadUI(0, to === 'hub' ? '回客栈' : '归山', to === 'hub' ? '听雨客栈' : '剑律', '琴剑江湖', LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)]);
       try {
         await this.buildTitle(0.1, 1);
       } finally {
@@ -325,7 +436,8 @@ class App {
     if (this.audio.ctx && this.audio.ctx.state === 'suspended') this.audio.ctx.resume();
     this.playTitleMusic();
     this.state = 'title';
-    this.show('title');
+    this.titleMenu();
+    this.show(to);
     this.unlock();
   }
   pause() {
@@ -345,63 +457,8 @@ class App {
     this.audio.ctx?.resume().then(() => setTimeout(() => (this.audio.justResumed = false), 250));
     this.lock();
   }
-  onDeath(g) {
-    this.cond.stop();
-    $('dline').textContent = DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
-    const tips = [
-      '金色「格」在抵达中心的一瞬按右键，比一直按住更强。',
-      '红色「危」只能闪避，青色「危」只能跃起。',
-      '合拍出剑才能破开防御，乱拍只会被格开。',
-      '架势条满即露破绽：贴近左键或用剑气命中即可绝杀，一击削去四分之一气血。',
-      '内力满时按 Q，十二把飞剑随节拍齐出。',
-      '觉得节拍对不上？去设置里做一次「自动校准」。',
-    ];
-    $('dtip').textContent = '要诀：' + tips[Math.floor(Math.random() * tips.length)];
-    this.state = 'over';
-    this.show('death');
-    this.unlock();
-  }
-  onWin(g) {
-    this.cond.stop();
-    const st = g.stats;
-    const acc = st.beatTotal ? st.onBeat / st.beatTotal : 1;
-    let gr;
-    if (st.hits <= 1 && acc >= 0.8) gr = ['绝世', 4];
-    else if (st.hits <= 4 && acc >= 0.65) gr = ['宗师', 3];
-    else if (st.hits <= 8) gr = ['大侠', 2];
-    else gr = ['少侠', 1];
-    const key = g.stage.id;
-    const prev = PR.best[key];
-    const dk = ['easy', 'normal', 'hard'].indexOf(g.diffKey);
-    const score = gr[1] + dk * 10;
-    if (!prev || prev.score < score) PR.best[key] = { score, grade: gr[0], diff: DIFFS[g.diffKey].name };
-    save();
-    const mm = Math.floor(st.time / 60);
-    const ss = Math.floor(st.time % 60);
-    $('rtitle').textContent = `${g.stage.chapter} · ${g.stage.title}`;
-    $('rline').textContent = g.stage.win;
-    $('rgrade').textContent = gr[0];
-    $('rstats').innerHTML = [
-      ['用时', `${mm}:${String(ss).padStart(2, '0')}`],
-      ['合拍率', `${Math.round(acc * 100)}%`],
-      ['完美弹反', st.perfect],
-      ['最高连韵', st.maxCombo],
-      ['绝杀', st.deathblows],
-      ['受创', st.hits],
-    ]
-      .map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`)
-      .join('');
-    const idx = STAGES.indexOf(g.stage);
-    const nx = $('rnext');
-    nx.style.display = idx >= 0 && idx < STAGES.length - 1 ? '' : 'none';
-    $('rfinal').style.display = idx === STAGES.length - 1 ? '' : 'none';
-    this.state = 'over';
-    this.show('result');
-    this.unlock();
-  }
   markTutorial() {
     PR.tut = true;
-    document.body.classList.remove('newbie');
     save();
   }
   // ---------- 人机对战 ----------
@@ -477,13 +534,20 @@ class App {
       if (this.game.lockOn) return;
       const P = this.game.p;
       if (P.dead) return;
-      const k = 0.0022 * S.sens;
+      if (this.game.talking) return;
+      // 开镜（弓蓄力）时按视野比例降灵敏度，手感一致
+      const k = 0.0022 * S.sens * (this.game.zoom ? 1 - this.game.zoom / S.fov : 1);
       P.yaw -= e.movementX * k;
       P.pitch = clamp(P.pitch - e.movementY * k * (S.invert ? -1 : 1), -1.35, 1.35);
     });
     document.addEventListener('mouseleave', () => (this.mouse.in = false));
     addEventListener('mousedown', (e) => {
       if (this.state !== 'play' || !this.game) return;
+      if (this.hub.talking) {
+        // 鼠标锁定时点哪都算推进；没锁定时由对话框自己的点击处理
+        if (this.locked && e.button === 0) this.hub.advance();
+        return;
+      }
       if (!this.locked && !this.fallback) {
         this.lock();
         return;
@@ -497,7 +561,20 @@ class App {
     });
     addEventListener('mouseup', (e) => {
       if (e.button === 2) this.parryHeld = false;
+      if (e.button === 0) this.game?.onAttackUp(e.timeStamp);
     });
+    addEventListener(
+      'wheel',
+      (e) => {
+        if (this.state !== 'play' || !this.game || Math.abs(e.deltaY) < 1) return;
+        const now = performance.now();
+        if (now - (this.whT || 0) < 90) return; // 触控板惯性
+        this.whT = now;
+        if (this.hub.talking) this.hub.move(e.deltaY > 0 ? 1 : -1);
+        else this.game.onWheel(e.deltaY > 0 ? 1 : -1);
+      },
+      { passive: true },
+    );
     addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => {
       const c = e.code;
@@ -512,14 +589,22 @@ class App {
         this.enter();
         return;
       }
+      if (this.hub.talking && (this.state === 'play' || this.state === 'title')) {
+        e.preventDefault();
+        if (e.repeat) return;
+        const H = this.hub;
+        if (/^(Digit|Numpad)[12]$/.test(c)) H.pick(+c.slice(-1) - 1);
+        else if (c === 'Escape') H.skip();
+        else if (['Space', 'Enter', 'NumpadEnter', 'KeyE', 'KeyF', 'KeyJ'].includes(c)) H.advance();
+        else if (['KeyA', 'ArrowLeft', 'KeyW', 'ArrowUp'].includes(c)) H.move(-1);
+        else if (['KeyD', 'ArrowRight', 'KeyS', 'ArrowDown'].includes(c)) H.move(1);
+        return;
+      }
       if (this.state === 'play' && this.game) {
         if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
-        // 新手教学学完：Enter 直接去「闯荡江湖」
+        // 练功房学完：Enter 回客栈
         if ((c === 'Enter' || c === 'NumpadEnter') && this.game.tutDone && !e.repeat) {
-          this.toTitle().then(() => {
-            this.renderStages();
-            this.show('stages');
-          });
+          this.toHub('train');
           return;
         }
         if (!e.repeat) {
@@ -545,6 +630,14 @@ class App {
             case 'KeyJ':
               g.onAttack(e.timeStamp);
               break;
+            case 'KeyR':
+              g.onReload();
+              break;
+            case 'Digit1':
+            case 'Digit2':
+            case 'Digit3':
+              g.onSlot(+c.slice(-1) - 1);
+              break;
             case 'KeyK':
               this.parryHeld = true;
               g.onParry(e.timeStamp);
@@ -566,6 +659,7 @@ class App {
     addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
       if (e.code === 'KeyK') this.parryHeld = false;
+      if (e.code === 'KeyJ') this.game?.onAttackUp(e.timeStamp);
     });
     addEventListener('blur', () => {
       this.keys = {};
@@ -581,36 +675,35 @@ class App {
   bindUI() {
     const go = (id) => {
       this.audio.ui();
-      // 第一次直接去闯关 / 对战时，先问一句要不要学基本功（只问一次）
-      if ((id === 'stages' || id === 'duel') && !PR.tut && !PR.tutAsked) {
-        PR.tutAsked = true;
-        save();
-        this.pendingGo = id;
-        return this.show('first');
-      }
-      if (id === 'stages') this.renderStages();
       if (id === 'duel') this.renderDuel();
-      if (id === 'tut') return this.startStage(TUTORIAL);
-      if (id === 'title') return this.state === 'over' || this.state === 'pause' ? this.toTitle() : this.show('title');
+      if (id === 'hub') return this.toHub();
+      if (id === 'title') return this.toTitle();
       this.show(id);
     };
     document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
     $('s-splash').addEventListener('click', () => this.enter());
-    $('f-tut').addEventListener('click', () => (this.audio.ui(), this.startStage(TUTORIAL)));
-    $('f-skip').addEventListener('click', () => go(this.pendingGo || 'stages'));
+    $('t-go').addEventListener('click', () => (this.audio.ui(), this.goOn()));
+    $('t-new').addEventListener('click', () => {
+      this.audio.ui();
+      if (!this.askNew) {
+        this.askNew = true;
+        $('t-new').firstChild.textContent = '当真清空？';
+        return;
+      }
+      this.newGame();
+    });
+    $('helpBack').addEventListener('click', () => (this.audio.ui(), this.back()));
     $('p-resume').addEventListener('click', () => this.resume());
-    $('p-retry').addEventListener('click', () => this.startStage(this.cur));
+    $('p-retry').addEventListener('click', () => (this.cur.level ? this.startLevel(this.cur.id) : this.startStage(this.cur)));
     $('p-set').addEventListener('click', () => this.show('settings'));
-    $('p-quit').addEventListener('click', () => this.toTitle());
-    $('d-retry').addEventListener('click', () => this.startStage(this.cur));
-    $('d-quit').addEventListener('click', () => this.toTitle());
-    $('r-retry').addEventListener('click', () => this.startStage(this.cur));
-    $('rnext').addEventListener('click', () => this.startStage(STAGES[STAGES.indexOf(this.cur) + 1]));
-    $('r-quit').addEventListener('click', () => this.toTitle());
+    $('p-quit').addEventListener('click', () => (PR.camp && PR.camp.done['0'] ? this.toHub(this.cur?.level ? 'map' : 'train') : this.toTitle()));
+    $('lr-retry').addEventListener('click', () => this.startLevel(this.cur.id));
+    $('lr-hub').addEventListener('click', () => (PR.camp.done['0'] ? this.toHub('map') : this.toTitle()));
+    $('lr-next').addEventListener('click', () => this.startLevel(nextId(PR.camp)));
     $('setBack').addEventListener('click', () => {
       this.audio.ui();
       this.stopCalib();
-      this.show(this.state === 'pause' ? 'pause' : 'title');
+      this.back();
     });
     const rng = (id, key, fmt, after) => {
       const el = $(id);
@@ -650,6 +743,15 @@ class App {
       if (this.calib) this.calibTap(e.timeStamp);
     });
   }
+  // 设置 / 要诀 的返回：从哪来回哪去
+  back() {
+    if (this.state === 'pause') return this.show('pause');
+    if (this.prevScreen === 'hub') {
+      this.hub.render();
+      return this.show('hub');
+    }
+    this.show('title');
+  }
   applySettingsUI() {
     const set = (id, v, txt) => {
       $(id).value = v;
@@ -664,43 +766,6 @@ class App {
     $('o-lockon').checked = !!S.lockon;
     $('o-invert').checked = !!S.invert;
   }
-  renderStages() {
-    $('diff').innerHTML = Object.entries(DIFFS)
-      .map(([k, d]) => `<button class="${S.diff === k ? 'on' : ''}" data-d="${k}"><b>${d.name}</b><small>${d.desc}</small></button>`)
-      .join('');
-    $('diff')
-      .querySelectorAll('button')
-      .forEach((b) =>
-        b.addEventListener('click', () => {
-          S.diff = b.dataset.d;
-          save();
-          this.audio.ui();
-          this.renderStages();
-        }),
-      );
-    const all = [...STAGES.map((s, i) => [s, i]), [TUTORIAL, -1]];
-    $('cards').innerHTML = all
-      .map(([s, i]) => {
-        const best = PR.best[s.id];
-        const seal = i < 0 ? (PR.tut ? '<i class="seal">圆满</i>' : '') : best ? `<i class="seal">${best.grade}</i>` : '';
-        const bpm = s.song.bpm2 && s.song.bpm2 !== s.song.bpm ? `♩ ${s.song.bpm} → ${s.song.bpm2}` : `♩ ${s.song.bpm}`;
-        return `<button class="card c-${s.env}" data-i="${i}">
-          <small>${s.chapter}</small><b>${s.title}</b>
-          <span>${s.boss.title} · ${s.boss.name}</span>
-          <em>${bpm}${best && i >= 0 ? ' · ' + best.diff : ''}</em>${seal}</button>`;
-      })
-      .join('');
-    $('cards')
-      .querySelectorAll('.card')
-      .forEach((c) =>
-        c.addEventListener('click', () => {
-          this.audio.ui();
-          const i = +c.dataset.i;
-          this.startStage(i < 0 ? TUTORIAL : STAGES[i]);
-        }),
-      );
-  }
-
   // ---------- 节拍校准 ----------
   startCalib() {
     if (!this.audio.ctx) return;
@@ -765,6 +830,7 @@ class App {
     const dt = Math.min(0.05, (t - this.last) / 1000);
     this.last = t;
     const r = this.renderer;
+    this.hub.tick();
     if (this.state === 'play' && this.game) {
       if (this.fallback && !this.locked && this.mouse.in && !this.game.lockOn) {
         const ex = this.mouse.x / innerWidth;
@@ -772,13 +838,13 @@ class App {
         if (ex > 0.94) this.game.p.yaw -= dt * 2.2 * ((ex - 0.94) / 0.06);
       }
       const k = this.keys;
-      if (!this.game.lockOn) {
+      if (!this.game.lockOn && !this.game.talking) {
         if (k.ArrowLeft) this.game.p.yaw += dt * 2.4;
         if (k.ArrowRight) this.game.p.yaw -= dt * 2.4;
         if (k.ArrowUp) this.game.p.pitch = Math.min(1.3, this.game.p.pitch + dt * 1.6);
         if (k.ArrowDown) this.game.p.pitch = Math.max(-1.3, this.game.p.pitch - dt * 1.6);
       }
-      $('lockhint').classList.toggle('on', !this.locked && !this.fallback);
+      $('lockhint').classList.toggle('on', !this.locked && !this.fallback && !this.hub.talking);
       this.game.update(dt);
       this.game.render(r);
     } else if (this.game && (this.state === 'pause' || this.state === 'over')) {
@@ -790,6 +856,22 @@ class App {
   }
 }
 
+const WIN_LINES = {
+  '0': '雨停了，师父没有等到天亮。',
+  '1-1': '竹叶落尽，纸面具碎了一地。',
+  '1-2': '曲成，阵开。',
+  '1-3': '第一叠谱，入手。',
+  f: '满城灯火，都作赏钱。',
+  '2-1': '镖在，人也在。',
+  '2-2': '三堆火，照亮了断刀崖。',
+  '2-3': '第二叠谱，入手。',
+  '3-1': '衣角沾了水，月亮没有碎。',
+  '3-2': '灯还亮着，谱子已经不在了。',
+  '3-3': '第三叠谱，入手。它自己响了起来。',
+  '4-1': '庭院里再没有别人了。',
+  '4-2': '曲终。',
+};
+
 async function boot(data) {
   loadSaved(data || {});
   window.claude?.hot?.snapshot?.(() => ({ S, PR }));
@@ -797,7 +879,6 @@ async function boot(data) {
   if (coarse) $('mobile').classList.add('on');
   // 在游戏大厅里独立打开时才显示「← 游戏大厅」；嵌在别的页面（iframe）里时隐藏
   if (window.top !== window.self) document.body.classList.add('framed');
-  if (!PR.tut) document.body.classList.add('newbie');
   loadUI(0.62, '起炉筑基');
   await nextFrame();
   let app;
@@ -810,7 +891,7 @@ async function boot(data) {
     return;
   }
   window.__jl = app;
-  window.__dbg = { POSES, STAGES, TUTORIAL };
+  window.__dbg = { POSES, STAGES, TUTORIAL, WEAPONS, levelById, fixCamp, newCamp, get PR() { return PR; } };
   window.__dbg.makeDuelStage = makeDuelStage;
   try {
     await app.buildTitle(0.7, 0.92);

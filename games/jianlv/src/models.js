@@ -1734,7 +1734,7 @@ export function buildHumanoid(st) {
     robe: charMat({ map: clothTex({ base: robeC, seed: 3, kind: L.motif, damask: look === 'qin' ? 0.92 : 1.12, ...trim, dye: look === 'qin' ? 0.12 : 0.26 }), ds: true, back: 0.55 }),
     inner: charMat({ map: clothTex({ base: innerC, seed: 5, kind: 'plain', bandBg: look === 'qin' ? 0x6e1220 : rgb2hex(mul(rgb(innerC), 0.72)), motif: 0, line: look === 'qin' ? 0xd9b45e : robeC, dye: 0.14 }), ds: true, back: 0.6 }),
     skin: charMat({ map: faceTex(look, st.skin), grad: SGRAD, rim: 0.12 }),
-    hair: charMat({ map: hairTex(L.hair), rim: 0.25 }),
+    hair: charMat({ map: hairTex(st.hair ?? L.hair), rim: 0.25 }),
     pal: charMat({ rim: 0.18 }),
     x: null,
   };
@@ -2039,8 +2039,13 @@ export function buildHumanoid(st) {
       });
     }
   }
+  // 长须（顾长歌）
+  if (st.beard) {
+    const bd = (x, l, w) => tube([[x, 0.083, 0.098], [x * 1.25, 0.045, 0.118], [x * 1.1, 0.045 - l * 0.55, 0.112], [x * 0.5, 0.045 - l, 0.1]], (t) => [w * (1 - t * 0.85), 0.007 * (1 - t * 0.6)], 6, { caps: true, up: V(0, 0, 1) });
+    R.add(merge([bd(0, 0.24, 0.026), bd(-0.026, 0.2, 0.02), bd(0.026, 0.2, 0.02), ...[-1, 1].map((s) => tube([[s * 0.006, 0.122, 0.112], [s * 0.032, 0.114, 0.108], [s * 0.046, 0.07, 0.1]], (t) => [0.008 * (1 - t * 0.7), 0.004], 5, { caps: true, up: V(0, 0, 1) }))]), 'hair', H, { ol: 0.004 });
+  }
   // 帽
-  if (st.hat === 'douli' || look === 'scholar') {
+  if (st.hat === 'douli' || (look === 'scholar' && st.hat !== 'none')) {
     mats.x = charMat({ map: strawTex(), ds: true, back: 0.62, rim: 0.15 });
     const prof = [[0.4, 0.0], [0.398, 0.01], [0.39, 0.018], [0.378, 0.022], [0.37, 0.04], [0.34, 0.11], [0.3, 0.19], [0.262, 0.262], [0.245, 0.296], [0.236, 0.306], [0.226, 0.308]];
     const g = lathe(prof.map(([y, r]) => [y - 0.02, r, r, 0.004]), 36, { v: (i) => i / (prof.length - 1) });
@@ -2604,7 +2609,7 @@ function gourdTex() {
   return t;
 }
 
-export function buildViewModel() {
+export function buildViewModel(o = {}) {
   const root = new THREE.Group();
   const rig = new THREE.Group();
   root.add(rig);
@@ -2618,7 +2623,8 @@ export function buildViewModel() {
   const metal = new THREE.MeshStandardMaterial({ color: 0xe9edf1, metalness: 0.92, roughness: 0.2, vertexColors: true, emissive: 0x000000 });
   const bronze = new THREE.MeshStandardMaterial({ color: 0xa4824a, metalness: 0.85, roughness: 0.4 });
   const gripM = charMat({ map: wrapTex(0x1b2230, 0x7a6038), rim: 0.12 });
-  const sw = makeJian(metal, gripM, bronze, 0.9, { outline: 0.0032, tassel: 0xa8232a, tasselLen: 0.17 });
+  // o.weapon='dao'：换成断岳刀（局外购得的兵器）
+  const sw = o.weapon === 'dao' ? makeDao(metal, gripM, bronze, 1.0, { outline: 0.0034, tassel: 0xa8232a, tasselLen: 0.17 }) : makeJian(metal, gripM, bronze, 0.9, { outline: 0.0032, tassel: 0xa8232a, tasselLen: 0.17 });
 
   // 右手：握剑。hold 的 +y 即剑身方向
   const hold = new THREE.Group();
@@ -2750,3 +2756,6 @@ export const VM_ANIMS = {
 };
 export const VM_IDLE = [[0.27, -0.25, -0.54], [-1.05, 0.16, 0.1]];
 export const VM_GUARD = [[0.03, -0.12, -0.52], [-0.12, 0, 1.5]];
+
+// 供小怪（mobs.js）、兵器（arsenal.js）与关卡道具（props.js）复用的建模工具
+export { charMat, olMesh, handGeo, lathe, tube, loft, ellip, merge, xform, mirrorX, vmBracer, vmSleeveGeo, aimAt, woodTex, wrapTex, clothTex, tasselGeo, gripCenter, GF, GD, WT, SGRAD, VMC };

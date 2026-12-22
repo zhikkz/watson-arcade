@@ -22,7 +22,7 @@ export const KINDS = {
 export const GLYPH = { parry: '格', dodge: '闪', jump: '跃' };
 export const RESP_COLOR = { parry: '#f2c14e', dodge: '#e5432f', jump: '#47c6dc' };
 
-function P(name, w, range, rest, moves) {
+export function P(name, w, range, rest, moves) {
   return {
     name,
     w,
@@ -172,7 +172,7 @@ export const TUT_STEPS = [
   { n: '七', name: '绝杀', caps: ['右键', '左键'], intro: '弹反和合拍进攻会让对手的<b class="g">架势条</b>涨满。架势一满就会露出破绽，贴近按左键绝杀。', text: '继续弹反打满架势，露出破绽后贴近按 <b>左键</b> 绝杀', key: 'deathblows', need: 1, pats: ['单斩'], setup: (g) => (g.boss.posture = 78), coach: 'resp', tip: '木人头顶的架势条满了、准星变红时，靠近按左键。' },
   { n: '八', name: '饮酒', caps: ['F'], intro: '气血低了按 F 饮酒疗伤。每战只有三壶，饮酒时挨打会洒。', text: '按 <b>F</b> 饮酒疗伤', key: 'heals', need: 1, setup: (g) => ((g.p.hp = 45), (g.p.gourds = 3)), coach: 'key', coachKey: 'F' },
   { n: '九', name: '绝技', caps: ['Q'], intro: '内力满时按 Q，施展绝技「万剑归宗」，打出大量伤害。', text: '内力已满，按 <b>Q</b> 施展绝技', key: 'ults', need: 1, setup: (g) => (g.p.qi = 100), coach: 'key', coachKey: 'Q' },
-  { end: true, text: '九式已成！可以留下自由练习，或按 <b>Enter</b> 前往「闯荡江湖」。', pats: ['单斩', '双斩', '突刺', '扫腿'] },
+  { end: true, text: '九式已成！可以留下自由练习，或按 <b>Enter</b> 回客栈。', pats: ['单斩', '双斩', '突刺', '扫腿'] },
 ];
 
 export const TITLE_SONG = { bpm: 76, root: 50, mode: [0, 2, 5, 7, 9], lead: 'qin', seed: 3, prog: [0, 3, 2, 0], calm: true };

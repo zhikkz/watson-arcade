@@ -1094,5 +1094,5 @@ export function showDuelResult(app, g, ctx) {
   const chg = $('dr-change');
   if (chg) chg.onclick = () => (app.audio.ui(), app.renderDuel(), app.show('duel'));
   const quit = $('dr-quit');
-  if (quit) quit.onclick = () => (app.audio.ui(), app.toTitle());
+  if (quit) quit.onclick = () => (app.audio.ui(), app.toHub('train'));
 }

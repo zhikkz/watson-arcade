@@ -1,8 +1,8 @@
 {
   "name": "jianlv",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "剑律 — 水墨武侠 FPS × 类魂 × 音游（静态网页，Three.js）",
+  "description": "剑律 — 水墨武侠 FPS × 类魂头目 × 节拍，剧情主线（静态网页，Three.js）",
   "scripts": {
     "build": "node build.mjs",
     "fonts": "python3 tools/subset-fonts.py"

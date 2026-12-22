@@ -121,7 +121,7 @@ function installBot(miss, HPMUL, SD, FAST) {
   await pg.waitForTimeout(900);
   const shotG = async (file) => { try { await pg.evaluate(() => (window.__renderOn = true)); await pg.waitForTimeout(350); await pg.screenshot({ path: file, timeout: 90000 }); } catch (e) { console.log('screenshot failed', e.message.split('\n')[0]); } await pg.evaluate(() => (window.__renderOn = false)); };
   const vis = () => pg.evaluate(() => [...document.querySelectorAll('section.scr')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.id).join(','));
-  await pg.click('[data-go="duel"]');
+  await pg.evaluate(() => window.__jl.goDuel());
   await pg.waitForTimeout(700);
   const summary = [];
   for (let li = 0; li < levels.length; li++) {
@@ -191,7 +191,7 @@ function installBot(miss, HPMUL, SD, FAST) {
     await pg.click('#p-quit');
     await pg.waitForTimeout(1200);
     console.log('after quit:', await vis(), await pg.evaluate(() => document.getElementById('hud').className));
-    await pg.click('[data-go="duel"]');
+    await pg.evaluate(() => window.__jl.goDuel());
     await pg.waitForTimeout(800);
     await pg.screenshot({ path: OUT + `${tag0}-setup2.png` });
   }

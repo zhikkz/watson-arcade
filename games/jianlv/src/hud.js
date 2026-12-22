@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLYPH, RESP_COLOR } from './data.js';
 import { BRUSH, clamp, rng } from './util.js';
+import { levelHud } from './lhud.js';
 
 const $ = (id) => document.getElementById(id);
 const V = new THREE.Vector3();
@@ -202,7 +203,7 @@ export class HUD {
     }
     if (this.cache.gd !== P.gourds) {
       this.cache.gd = P.gourds;
-      el.gourds.innerHTML = '<i></i>'.repeat(P.gourds) + '<i class="e"></i>'.repeat(Math.max(0, 3 - P.gourds));
+      el.gourds.innerHTML = '<i></i>'.repeat(P.gourds) + '<i class="e"></i>'.repeat(Math.max(0, (g.maxGourds || 3) - P.gourds));
     }
     const bh = B.hp / B.maxHp;
     this.bLag = Math.max(bh, this.bLag - dt * 0.25);
@@ -229,7 +230,8 @@ export class HUD {
       this.cache.vo = vo;
       el.vig.style.opacity = vo.toFixed(2);
     }
-    this.draw(g, dt);
+    if (g.camp) this.drawLevel(g, dt);
+    else this.draw(g, dt);
   }
 
   // ---------- 画布精灵（印章音符 / 墨团 / 节拍轨底） ----------
@@ -742,3 +744,5 @@ export class HUD {
     x.restore();
   }
 }
+// 主线关卡的画法（lhud.js）
+Object.assign(HUD.prototype, levelHud);

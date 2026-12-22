@@ -12,12 +12,12 @@ const tC = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 const WIND = new THREE.Vector3(1.6, 0, 0.8);
 
-function glowSp(col, s, o = 0.8) {
+export function glowSp(col, s, o = 0.8) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex(), color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o }));
   sp.scale.setScalar(s);
   return sp;
 }
-const addM = (col, o = 0.9) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+export const addM = (col, o = 0.9) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 
 function projMesh(kind) {
   const g = new THREE.Group();
@@ -871,6 +871,11 @@ export class Game {
     this.e.qi();
     this.fovKick = 3;
   }
+  // 以下输入只有主线关卡（level.js）用得到
+  onAttackUp() {}
+  onSlot() {}
+  onWheel() {}
+  onReload() {}
   onUlt() {
     const P = this.p;
     if (!this.canAct() || this.ult) return;
@@ -1384,7 +1389,8 @@ export class Game {
   }
 
   // ---------- 主循环 ----------
-  update(rdt) {
+  // 时钟推进：返回本帧的拍位与（含顿帧 / 慢动作的）逻辑时间步，主线关卡 LevelGame 也用它
+  tick(rdt) {
     this.e.sync();
     let b = this.c.now();
     const nowMs = performance.now();
@@ -1398,7 +1404,10 @@ export class Game {
     this.hitstop -= rdt;
     this.slowmo -= rdt;
     const ts = this.hitstop > 0 ? 0.06 : this.slowmo > 0 ? 0.35 : 1;
-    const dt = rdt * ts;
+    return { b, realDt, dt: rdt * ts };
+  }
+  update(rdt) {
+    const { b, realDt, dt } = this.tick(rdt);
 
     if (!this.tut && !this.fightOn) {
       const marks = [
@@ -1439,8 +1448,7 @@ export class Game {
       this.overT += Math.max(rdt, realDt);
       if (!this.overShown && this.overT > (this.over === 'dead' ? 2.6 : 3.8)) {
         this.overShown = true;
-        if (this.over === 'dead') this.app.onDeath(this);
-        else this.app.onWin(this);
+        this.app.toHub('train'); // 关卡与论剑各有各的结算；只剩练功房会走到这里
       }
     }
   }

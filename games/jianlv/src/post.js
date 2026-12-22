@@ -22,6 +22,10 @@ export const GRADES = {
   moon: { lift: 0x090614, gain: 0xfff0e4, gamma: [0.99, 1.0, 1.015], sat: 0.96, curve: 0.2, sh: 0x8c8cff, shAmt: 0.4, ink: 0x0a0308, edge: 0.6, fade: [10, 50], vigCol: 0x3a2038, vig: 0.52, paper: 0.1, thr: 0.72, bloom: 0.7, mist: [0.26, 1.1, 10, -0.6] },
   // 演武场：暖调宣纸
   court: { lift: 0x120d09, gain: 0xf8f1e2, gamma: [0.99, 1.0, 1.025], sat: 0.92, curve: 0.16, sh: 0xffe8c8, shAmt: 0.2, ink: 0x2a1e15, edge: 0.65, fade: [10, 45], vigCol: 0x8b7a62, vig: 0.32, paper: 0.15, thr: 0.86, bloom: 0.4, mist: [0.12, 1.2, 10, 0] },
+  // 雨夜听剑庐：青黑
+  courtn: { lift: 0x070a12, gain: 0xeef0f4, gamma: [1.02, 1.0, 0.985], sat: 0.82, curve: 0.2, sh: 0xa8c0e8, shAmt: 0.25, ink: 0x04060a, edge: 0.6, fade: [8, 40], vigCol: 0x2c3646, vig: 0.5, paper: 0.1, thr: 0.68, bloom: 0.75, mist: [0.24, 1.4, 9, 0] },
+  // 上元灯会：灯火暖金
+  courtf: { lift: 0x0c0812, gain: 0xfff2de, gamma: [0.98, 1.0, 1.01], sat: 1.0, curve: 0.18, sh: 0xc8a0ff, shAmt: 0.25, ink: 0x0c060c, edge: 0.6, fade: [10, 48], vigCol: 0x3e2a3c, vig: 0.42, paper: 0.1, thr: 0.66, bloom: 0.85, mist: [0.16, 1.2, 10, 0] },
 };
 
 // ---------- 宣纸纹理：R 纤维与细颗粒，G 低频噪声（晕染 / 流雾），B 中频噪声（笔触粗细） ----------

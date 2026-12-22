@@ -721,7 +721,7 @@ export class Trail {
 // ---------------------------------------------------------------------
 //  FX 总管
 // ---------------------------------------------------------------------
-const PUFF_COL = { bamboo: 0x8d917c, snow: 0xf4f7ff, moon: 0xb88a86, court: 0xcdc3ae };
+const PUFF_COL = { bamboo: 0x8d917c, snow: 0xf4f7ff, moon: 0xb88a86, court: 0xcdc3ae, courtn: 0x59626e, courtf: 0x8d7884 };
 
 export class FX {
   constructor(scene, quality) {
@@ -737,7 +737,7 @@ export class FX {
     this.rings = [];
     this.v = new THREE.Vector3();
     this.onLand = (x, z, w, C, o) => {
-      if (Math.hypot(x, z) > 17.5) return;
+      if (Math.hypot(x, z) > (this.stainR ?? 17.5)) return;
       this.stains.add(x, z, Math.min(0.32, 0.05 + w * 2.6 * (0.6 + Math.random() * 0.8)), C[o], C[o + 1], C[o + 2], 0.85);
     };
   }
@@ -854,7 +854,7 @@ export class FX {
     for (const r of this.rings) {
       if (r.life <= 0) continue;
       r.life -= dt;
-      const u = 1 - r.life / r.max;
+      const u = Math.min(1, 1 - r.life / r.max);
       const e = 1 - Math.pow(1 - u, 2.4);
       r.m.scale.setScalar(0.2 + r.maxR * e);
       r.m.material.opacity = Math.pow(1 - u, 1.3);
