@@ -482,34 +482,42 @@ class App {
   }
 
   // ---------- 指针锁定 ----------
+  // 玩家按 Esc 唤出鼠标后，Chrome 约 1.25 秒内会拒绝再次锁定，所以失败了要隔一会儿重试，不能当成浏览器不支持。
+  // lockReq 是当前这次锁定意图；unlock() 或新的 lock() 会让旧的重试作废。
   lock() {
     if (this.fallback) return;
-    const el = $('app');
-    try {
-      const p = el.requestPointerLock({ unadjustedMovement: true });
-      if (p && p.catch)
-        p.catch(() => {
-          try {
-            const p2 = el.requestPointerLock();
-            if (p2 && p2.catch) p2.catch(() => this.lockFailed());
-          } catch (e) {
-            this.lockFailed();
-          }
-        });
-    } catch (e) {
-      try {
-        el.requestPointerLock();
-      } catch (e2) {
-        this.lockFailed();
-      }
-    }
+    this.lockReq = { until: performance.now() + 3000 };
+    this.askLock(this.lockReq);
   }
-  lockFailed() {
-    if (this.locked) return;
+  askLock(req) {
+    const ask = (opt, fail) => {
+      this.lockErr = null;
+      try {
+        const p = $('app').requestPointerLock(opt);
+        if (p && p.catch) p.catch(fail);
+        else this.lockErr = fail; // 旧浏览器不返回 Promise，失败时只有 pointerlockerror 事件
+      } catch (e) {
+        fail(e);
+      }
+    };
+    const failed = () => this.lockFailed(req);
+    // 有的平台不支持 unadjustedMovement，去掉参数再要一次；被拒绝（冷却中、没有手势）则不必多问，问得太密 Chrome 会限流
+    ask({ unadjustedMovement: true }, (e) => (/^(Security|NotAllowed)Error$/.test(e?.name) ? failed() : ask(undefined, failed)));
+  }
+  lockFailed(req) {
+    if (this.locked || req !== this.lockReq) return;
+    // 没有点击手势（例如按 Esc 继续）时本来就锁不上：留着「点击画面」的提示等玩家点
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    if (this.lockedOnce) {
+      if (performance.now() < req.until) setTimeout(() => !this.locked && req === this.lockReq && this.askLock(req), 300);
+      return;
+    }
+    // 从没锁成功过，又连着两次失败，才认定环境不支持，改用不锁定的备用操控
     this.lockFails = (this.lockFails || 0) + 1;
     if (this.lockFails >= 2) this.fallback = true;
   }
   unlock() {
+    this.lockReq = null;
     if (document.pointerLockElement) document.exitPointerLock();
   }
 
@@ -521,10 +529,11 @@ class App {
       if (this.locked) {
         this.lockedOnce = true;
         this.lockFails = 0;
+        if (!this.lockReq) this.unlock(); // 请求途中又暂停了，迟到的锁定不要
       }
       if (was && !this.locked && this.state === 'play') this.pause();
     });
-    document.addEventListener('pointerlockerror', () => this.lockFailed());
+    document.addEventListener('pointerlockerror', () => this.lockErr?.());
     addEventListener('mousemove', (e) => {
       this.mouse.x = e.clientX;
       this.mouse.y = e.clientY;
